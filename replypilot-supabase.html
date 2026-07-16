@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReplyPilot — AI Reply Manager</title>
+<meta name="description" content="ReplyPilot: an AI reply assistant dashboard for small businesses on WhatsApp, Messenger, Instagram, and the web.">
+<style>
+/* ============ RESET & BASE ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#0f1720;background:#f8fafc;line-height:1.5;-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input,select,textarea{font:inherit;color:inherit;}
+a{color:inherit;text-decoration:none;}
+img{max-width:100%;display:block;}
+:focus-visible{outline:2px solid #0e7c7b;outline-offset:2px;}
+svg{display:block;}
+.hidden{display:none !important;}
+
+/* ============ LAYOUT SCAFFOLDING ============ */
+#app{min-height:100vh;}
+.screen{min-height:100vh;}
+
+/* ---- Auth shell ---- */
+.auth-shell{min-height:100vh;display:grid;grid-template-columns:1fr;background:#f8fafc;}
+@media(min-width:1024px){.auth-shell{grid-template-columns:1fr 1fr;}}
+.auth-side{display:none;flex-direction:column;justify-content:space-between;background:#0a0f1a;color:#fff;padding:48px;position:relative;overflow:hidden;}
+@media(min-width:1024px){.auth-side{display:flex;}}
+.auth-side .brand{display:flex;align-items:center;gap:10px;position:relative;z-index:1;}
+.auth-side .brand-mark{width:36px;height:36px;border-radius:8px;background:#2dd4c4;color:#04302e;display:flex;align-items:center;justify-content:center;}
+.auth-side .brand-name{font-size:20px;font-weight:700;}
+.auth-side .pitch{max-width:420px;position:relative;z-index:1;}
+.auth-side .pitch p.headline{font-size:28px;font-weight:600;line-height:1.3;}
+.auth-side .pitch p.sub{margin-top:16px;color:rgba(255,255,255,.6);font-size:14px;line-height:1.6;}
+.auth-side .foot{display:flex;align-items:center;gap:12px;font-size:13px;color:rgba(255,255,255,.5);position:relative;z-index:1;}
+.auth-side .foot .live{color:#2dd4c4;display:inline-flex;align-items:center;gap:6px;}
+.auth-side .glow{position:absolute;bottom:-96px;right:-96px;width:288px;height:288px;border-radius:50%;background:rgba(13,120,116,.2);}
+.auth-form-wrap{display:flex;align-items:center;justify-content:center;padding:24px;}
+.auth-form{width:100%;max-width:380px;}
+.auth-form h1{font-size:24px;font-weight:700;}
+.auth-form .sub{margin-top:6px;font-size:14px;color:#55636b;}
+.auth-form .body{margin-top:28px;}
+.auth-footnote{margin-top:24px;text-align:center;font-size:14px;color:#55636b;}
+.auth-footnote button{font-weight:600;color:#0e7c7b;}
+.field{margin-bottom:16px;}
+.field:last-child{margin-bottom:0;}
+.field-icon-wrap{position:relative;}
+.field-icon-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94a3ac;pointer-events:none;}
+.field-icon-wrap input{padding-left:40px;}
+.forgot-link{margin-top:6px;font-size:12px;font-weight:600;color:#0e7c7b;}
+.success-box{display:flex;gap:12px;border:1px solid #ccebe9;background:#e8f7f5;border-radius:12px;padding:16px;}
+.success-box svg{color:#0e7c7b;flex-shrink:0;margin-top:2px;}
+.success-box .t{font-size:14px;font-weight:600;}
+.success-box .d{margin-top:4px;font-size:14px;color:#55636b;}
+.error-box{display:flex;gap:10px;border:1px solid #fecaca;background:#fef2f2;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:#b91c1c;}
+.field-hint{margin-top:6px;font-size:12px;color:#94a3ac;}
+
+/* ============ TYPOGRAPHY HELPERS ============ */
+label.f-label{display:block;font-size:14px;font-weight:500;color:#0f1720;margin-bottom:6px;}
+
+/* ============ FORM CONTROLS ============ */
+.input,.select,.textarea{
+  width:100%;border-radius:12px;border:1px solid rgba(15,23,32,.1);background:#fff;
+  padding:10px 14px;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.input:focus,.select:focus,.textarea:focus{border-color:#0d7876;box-shadow:0 0 0 3px rgba(13,120,118,.12);}
+.textarea{resize:none;}
+
+/* ============ BUTTONS ============ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;border-radius:12px;
+  padding:10px 16px;font-size:14px;transition:background-color .15s,border-color .15s;white-space:nowrap;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.btn-primary{background:#0d7876;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+.btn-primary:hover:not(:disabled){background:#0a615f;}
+.btn-secondary{background:#fff;color:#0f1720;border:1px solid rgba(15,23,32,.15);}
+.btn-secondary:hover:not(:disabled){background:#f8fafc;}
+.btn-ghost{background:transparent;color:#0f1720;}
+.btn-ghost:hover:not(:disabled){background:rgba(15,23,32,.05);}
+.btn-sm{font-size:13px;padding:6px 12px;border-radius:8px;gap:6px;}
+.btn-lg{font-size:16px;padding:12px 24px;border-radius:12px;}
+.btn-block{width:100%;}
+.btn-danger-ghost{color:#ea580c;}
+.btn-danger-ghost:hover{background:#fff7ed;}
+
+/* ============ BADGES ============ */
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:500;}
+.badge-brand{background:#e6f7f6;color:#0d6f6d;}
+.badge-coral{background:#fff1ec;color:#e0552c;}
+.badge-neutral{background:rgba(15,23,32,.05);color:#55636b;}
+.badge-success{background:#e7f8f2;color:#047857;}
+.badge-warning{background:#fef6e6;color:#b45309;}
+
+/* ============ CARD ============ */
+.card{background:#fff;border-radius:16px;border:1px solid rgba(15,23,32,.05);
+  box-shadow:0 1px 2px rgba(15,23,32,.04),0 4px 16px rgba(15,23,32,.06);padding:20px;}
+@media(min-width:640px){.card{padding:24px;}}
+
+/* ============ TOGGLE ============ */
+.toggle{position:relative;display:inline-flex;align-items:center;width:44px;height:24px;border-radius:999px;
+  background:rgba(15,23,32,.15);transition:background-color .15s;flex-shrink:0;}
+.toggle.on{background:#0d7876;}
+.toggle .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s;}
+.toggle.on .knob{transform:translateX(20px);}
+
+/* ============ APP SHELL ============ */
+.app-shell{display:flex;height:100vh;overflow:hidden;background:#f8fafc;}
+.sidebar-overlay{position:fixed;inset:0;z-index:40;background:rgba(10,15,26,.4);display:none;}
+.sidebar-overlay.show{display:block;}
+.sidebar{position:fixed;z-index:50;inset:0 auto 0 0;width:256px;background:#0a0f1a;color:#fff;
+  display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .2s ease;}
+.sidebar.open{transform:translateX(0);}
+@media(min-width:1024px){.sidebar{position:static;transform:none;}}
+.sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:64px;border-bottom:1px solid rgba(255,255,255,.1);}
+.sidebar-head .brand{display:flex;align-items:center;gap:10px;}
+.sidebar-head .brand-mark{width:32px;height:32px;border-radius:8px;background:#2dd4c4;color:#04302e;display:flex;align-items:center;justify-content:center;}
+.sidebar-head .brand-name{font-size:18px;font-weight:700;}
+.sidebar-close{color:rgba(255,255,255,.7);}
+@media(min-width:1024px){.sidebar-close{display:none;}}
+.sidebar-nav{flex:1;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:4px;}
+.nav-item{width:100%;display:flex;align-items:center;gap:12px;border-radius:12px;padding:10px 12px;font-size:14px;
+  font-weight:500;color:rgba(255,255,255,.6);text-align:left;transition:background-color .15s,color .15s;}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff;}
+.nav-item.active{background:rgba(255,255,255,.1);color:#fff;}
+.sidebar-foot{padding:16px;border-top:1px solid rgba(255,255,255,.1);}
+.usage-box{border-radius:12px;background:rgba(255,255,255,.05);padding:14px;}
+.usage-box .lbl{font-size:12px;color:rgba(255,255,255,.5);}
+.usage-bar{margin-top:8px;height:6px;width:100%;border-radius:999px;background:rgba(255,255,255,.1);}
+.usage-bar .fill{height:6px;border-radius:999px;background:#2dd4c4;}
+.usage-box .txt{margin-top:6px;font-size:12px;color:rgba(255,255,255,.7);}
+.sidebar-foot .logout-btn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:rgba(255,255,255,.6);padding:8px;border-radius:10px;}
+.sidebar-foot .logout-btn:hover{background:rgba(255,255,255,.08);color:#fff;}
+
+.main-col{flex:1;display:flex;flex-direction:column;min-width:0;}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  height:64px;border-bottom:1px solid rgba(15,23,32,.05);background:rgba(255,255,255,.85);backdrop-filter:blur(6px);
+  padding:0 16px;}
+@media(min-width:640px){.topbar{padding:0 24px;}}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.menu-btn{color:#334155;}
+@media(min-width:1024px){.menu-btn{display:none;}}
+.topbar h1{font-size:18px;font-weight:600;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.search-box{display:none;align-items:center;gap:8px;border-radius:12px;background:#f8fafc;
+  border:1px solid rgba(15,23,32,.05);padding:8px 12px;width:256px;color:#94a3ac;font-size:14px;}
+@media(min-width:640px){.search-box{display:flex;}}
+.icon-btn{position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+  border-radius:12px;color:#475569;}
+.icon-btn:hover{background:#f8fafc;}
+.icon-btn .dot{position:absolute;top:8px;right:8px;width:6px;height:6px;border-radius:50%;background:#ea580c;}
+.avatar{width:36px;height:36px;border-radius:50%;background:#c7f0eb;color:#0a5f5d;font-weight:600;font-size:14px;
+  display:flex;align-items:center;justify-content:center;}
+.avatar-lg{width:40px;height:40px;font-size:14px;}
+
+.main-content{flex:1;overflow-y:auto;}
+.page{padding:16px;max-width:1180px;margin:0 auto;}
+@media(min-width:640px){.page{padding:24px;}}
+.page-narrow{max-width:768px;}
+.page-mid{max-width:896px;}
+.page-wide{max-width:1024px;}
+
+/* ============ DASHBOARD GRIDS ============ */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+@media(min-width:1024px){.stat-grid{grid-template-columns:repeat(5,1fr);}}
+.stat-card{position:relative;overflow:hidden;}
+.stat-card .top{display:flex;align-items:flex-start;justify-content:space-between;}
+.stat-card .lbl{font-size:14px;color:#55636b;}
+.stat-card .ic{width:36px;height:36px;border-radius:12px;background:#e6f7f6;color:#0d6f6d;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.stat-card .val{margin-top:12px;font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:600;}
+.stat-card .delta{margin-top:4px;font-size:12px;font-weight:500;color:#059669;}
+.stat-card .deco{position:absolute;bottom:-12px;right:-12px;width:40px;height:40px;transform:rotate(45deg);border-radius:8px;background:rgba(230,247,246,.6);}
+
+.grid-3{display:grid;gap:20px;grid-template-columns:1fr;}
+@media(min-width:1024px){.grid-3{grid-template-columns:2fr 1fr;}}
+.card h3.title{font-size:15px;font-weight:600;margin-bottom:2px;}
+.card p.subtitle{font-size:12px;color:#55636b;margin-bottom:16px;}
+.legend-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;margin-top:8px;}
+.legend-row .lft{display:flex;align-items:center;gap:8px;color:#55636b;}
+.legend-dot{width:8px;height:8px;border-radius:50%;}
+.legend-row .val{font-family:ui-monospace,Menlo,monospace;font-weight:500;}
+
+/* ============ FORM GRIDS ============ */
+.form-grid{display:grid;gap:16px;grid-template-columns:1fr;}
+@media(min-width:640px){.form-grid.cols-2{grid-template-columns:1fr 1fr;}}
+.col-span-2{grid-column:1/-1;}
+.profile-grid{display:grid;gap:20px;grid-template-columns:1fr;}
+@media(min-width:768px){.profile-grid{grid-template-columns:1fr 1fr;}}
+.hours-row{display:flex;justify-content:space-between;font-size:14px;color:#55636b;border-bottom:1px solid #f1f5f9;padding-bottom:8px;}
+.hours-row:last-child{border-bottom:none;padding-bottom:0;}
+
+/* ============ KB CATEGORIES ============ */
+.kb-cat-grid{display:grid;gap:16px;grid-template-columns:1fr;}
+@media(min-width:640px){.kb-cat-grid{grid-template-columns:1fr 1fr;}}
+.kb-cat-card{display:block;width:100%;text-align:left;border-radius:16px;border:1px solid rgba(15,23,32,.05);
+  background:#fff;padding:20px;box-shadow:0 1px 2px rgba(15,23,32,.04),0 4px 16px rgba(15,23,32,.06);
+  transition:transform .2s,box-shadow .2s,border-color .2s;}
+.kb-cat-card:hover{transform:translateY(-4px);box-shadow:0 12px 24px rgba(15,23,32,.1);border-color:#bfe8e5;}
+.kb-cat-card .top{display:flex;align-items:flex-start;justify-content:space-between;}
+.kb-cat-card .ic{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;}
+.kb-cat-card .chev{color:#cbd5e1;transition:transform .2s,color .2s;}
+.kb-cat-card:hover .chev{color:#0d7876;transform:translateX(4px);}
+.kb-cat-card .name{margin-top:16px;font-weight:600;}
+.kb-cat-card .desc{margin-top:4px;font-size:12px;color:#55636b;}
+.kb-cat-card .count{margin-top:12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:500;color:#0d7876;}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#55636b;margin-bottom:16px;}
+.back-link:hover{color:#0f1720;}
+.kb-list-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px;}
+.kb-list-head .lft{display:flex;align-items:center;gap:12px;}
+.kb-list-head .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.kb-list-head h2{font-size:18px;font-weight:700;}
+.kb-list-head p{font-size:12px;color:#55636b;}
+.search-input-wrap{position:relative;margin-bottom:20px;}
+.search-input-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94a3ac;}
+.search-input-wrap input{padding-left:40px;}
+.kb-item-grid{display:grid;gap:16px;grid-template-columns:1fr;}
+@media(min-width:640px){.kb-item-grid{grid-template-columns:1fr 1fr;}}
+.kb-item-card{display:flex;flex-direction:column;height:100%;}
+.kb-item-img{height:144px;width:100%;border-radius:12px;background:#e6f7f6;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.kb-item-img img{width:100%;height:100%;object-fit:cover;}
+.kb-item-card .badges{display:flex;gap:8px;flex-wrap:wrap;}
+.kb-item-card .name{margin-top:10px;font-weight:600;}
+.kb-item-card .desc{margin-top:4px;font-size:14px;color:#55636b;line-height:1.6;flex:1;}
+.kb-item-card .price{margin-top:12px;font-family:ui-monospace,Menlo,monospace;font-size:14px;font-weight:600;}
+.kb-item-card .actions{margin-top:16px;display:flex;align-items:center;gap:8px;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:56px 20px;}
+.empty-state .ic{width:80px;height:80px;border-radius:50%;background:#e6f7f6;display:flex;align-items:center;justify-content:center;margin-bottom:16px;color:#7fd8d1;}
+.empty-state p.lbl{font-weight:600;}
+.empty-state p.hint{margin-top:4px;font-size:14px;color:#55636b;max-width:280px;}
+
+/* ============ AI KNOWLEDGE CENTER (accordion) ============ */
+.kb-hero{background:#fff;border-radius:16px;border:1px solid rgba(15,23,32,.05);
+  box-shadow:0 1px 2px rgba(15,23,32,.04),0 4px 16px rgba(15,23,32,.06);padding:20px;margin-bottom:20px;}
+@media(min-width:640px){.kb-hero{padding:24px;}}
+.kb-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.kb-hero-title{font-size:20px;font-weight:700;}
+.kb-hero-sub{margin-top:4px;font-size:14px;color:#55636b;max-width:520px;}
+.kb-progress-ring{--pct:0;width:64px;height:64px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(#0d7876 calc(var(--pct)*1%), rgba(15,23,32,.08) 0);
+  display:flex;align-items:center;justify-content:center;position:relative;}
+.kb-progress-ring::before{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff;}
+.kb-progress-ring span{position:relative;z-index:1;font-size:13px;font-weight:700;color:#0d7876;font-family:ui-monospace,Menlo,monospace;}
+.kb-progress-bar{margin-top:16px;height:8px;width:100%;border-radius:999px;background:rgba(15,23,32,.06);overflow:hidden;}
+.kb-progress-bar .fill{height:8px;border-radius:999px;background:linear-gradient(90deg,#0d7876,#2dd4c4);transition:width .3s ease;}
+
+.kb-accordion{display:flex;flex-direction:column;gap:12px;}
+.kb-acc-card{background:#fff;border-radius:16px;border:1px solid rgba(15,23,32,.05);
+  box-shadow:0 1px 2px rgba(15,23,32,.04);overflow:hidden;transition:box-shadow .2s;}
+.kb-acc-card.open{box-shadow:0 4px 16px rgba(15,23,32,.08);}
+.kb-acc-header{width:100%;display:flex;align-items:center;gap:14px;padding:16px 20px;text-align:left;}
+.kb-acc-header .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.kb-acc-headtext{flex:1;min-width:0;}
+.kb-acc-title{font-size:15px;font-weight:600;}
+.kb-acc-desc{margin-top:2px;font-size:12px;color:#55636b;display:none;}
+@media(min-width:640px){.kb-acc-desc{display:block;}}
+.kb-acc-meta{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.kb-acc-updated{font-size:11px;color:#94a3ac;white-space:nowrap;display:none;}
+@media(min-width:640px){.kb-acc-updated{display:inline;}}
+.kb-acc-chev{color:#cbd5e1;transition:transform .2s;}
+.kb-acc-card.open .kb-acc-chev{transform:rotate(90deg);color:#0d7876;}
+.kb-acc-body{max-height:0;overflow:hidden;transition:max-height .25s ease;padding:0 20px;}
+.kb-acc-card.open .kb-acc-body{max-height:none;padding:0 20px 20px;}
+.kb-list-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+
+/* dropzone */
+.dropzone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  border-radius:16px;border:2px dashed rgba(15,23,32,.15);padding:24px;text-align:center;cursor:pointer;transition:border-color .15s,background-color .15s;}
+.dropzone:hover,.dropzone.drag{border-color:#2dd4c4;background:#f0fbfa;}
+.dropzone .ic{width:44px;height:44px;border-radius:12px;background:#c7f0eb;color:#0a5f5d;display:flex;align-items:center;justify-content:center;}
+.dropzone p.main{font-size:14px;font-weight:500;}
+.dropzone p.sub{font-size:12px;color:#55636b;}
+.dropzone img{height:128px;width:128px;object-fit:cover;border-radius:12px;}
+
+/* ============ KNOWLEDGE CENTER (accordion) ============ */
+.kb-head-card{display:flex;flex-wrap:wrap;align-items:center;gap:20px;justify-content:space-between;}
+.kb-head-card .txt h2{font-size:20px;font-weight:700;}
+.kb-head-card .txt p{margin-top:4px;font-size:14px;color:#55636b;max-width:520px;}
+.kb-progress-wrap{display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.kb-ring{position:relative;width:64px;height:64px;flex-shrink:0;}
+.kb-ring svg{transform:rotate(-90deg);}
+.kb-ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0d7876;}
+.kb-progress-wrap .lbl{font-size:12px;color:#55636b;}
+.kb-progress-wrap .lbl strong{display:block;font-size:13px;color:#0f1720;font-weight:600;}
+.kb-toolbar{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0;}
+.kb-toolbar .search-input-wrap{flex:1;min-width:220px;margin-bottom:0;}
+.kb-toolbar select{width:auto;min-width:170px;}
+.kb-accordion{display:flex;flex-direction:column;gap:12px;}
+.kb-module{background:#fff;border-radius:16px;border:1px solid rgba(15,23,32,.05);
+  box-shadow:0 1px 2px rgba(15,23,32,.04),0 4px 16px rgba(15,23,32,.06);overflow:hidden;transition:box-shadow .2s;}
+.kb-module.open{box-shadow:0 8px 24px rgba(15,23,32,.1);}
+.kb-module-head{width:100%;display:flex;align-items:center;gap:14px;padding:16px 20px;text-align:left;transition:background-color .15s;}
+.kb-module-head:hover{background:#f8fafc;}
+.kb-module-head .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.kb-module-head .mid{flex:1;min-width:0;}
+.kb-module-head .mid .name{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.kb-module-head .mid .sub{font-size:12px;color:#55636b;margin-top:2px;}
+.kb-module-head .chev{color:#94a3ac;transition:transform .2s;flex-shrink:0;}
+.kb-module.open .kb-module-head .chev{transform:rotate(180deg);}
+.kb-completion-pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;}
+.kb-completion-pill.full{background:#e7f8f2;color:#047857;}
+.kb-completion-pill.partial{background:#fef6e6;color:#b45309;}
+.kb-completion-pill.empty{background:rgba(15,23,32,.05);color:#94a3ac;}
+.kb-module-body{max-height:0;overflow:hidden;transition:max-height .25s ease;}
+.kb-module.open .kb-module-body{max-height:4000px;}
+.kb-module-body-inner{padding:0 20px 20px;border-top:1px solid rgba(15,23,32,.05);padding-top:18px;}
+.kb-save-status{font-size:12px;color:#94a3ac;display:flex;align-items:center;gap:6px;margin-top:10px;}
+.kb-save-status.saving{color:#b45309;}
+.kb-save-status.saved{color:#047857;}
+.kb-list-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border:1px solid rgba(15,23,32,.06);
+  border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+.kb-list-row .txt{flex:1;min-width:0;}
+.kb-list-row .txt .t{font-weight:600;font-size:14px;}
+.kb-list-row .txt .d{font-size:13px;color:#55636b;margin-top:3px;line-height:1.5;}
+.kb-list-row .txt .meta{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;}
+.kb-list-row .row-actions{display:flex;gap:6px;flex-shrink:0;}
+.kb-inline-form{border:1px dashed rgba(15,23,32,.15);border-radius:12px;padding:16px;margin-bottom:16px;background:#f8fafc;}
+.kb-inline-form .form-grid{margin-bottom:12px;}
+.kb-module-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center;}
+.kb-module-toolbar .search-input-wrap{flex:1;min-width:180px;margin-bottom:0;}
+
+/* ============ AI SETTINGS ============ */
+.tone-grid{display:grid;gap:12px;grid-template-columns:1fr;}
+@media(min-width:640px){.tone-grid{grid-template-columns:repeat(3,1fr);}}
+.tone-card{text-align:left;border-radius:12px;border:1px solid rgba(15,23,32,.1);padding:16px;transition:border-color .15s,background-color .15s;}
+.tone-card:hover{border-color:rgba(15,23,32,.2);}
+.tone-card.active{border-color:#0d7876;background:#f0fbfa;}
+.tone-card .name{margin-top:8px;font-size:14px;font-weight:600;}
+.tone-card .desc{margin-top:4px;font-size:12px;color:#55636b;line-height:1.5;}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.settings-row .name{font-size:14px;font-weight:500;}
+.settings-row .desc{font-size:12px;color:#55636b;margin-top:2px;}
+.divider{height:1px;background:rgba(15,23,32,.05);margin:20px 0;}
+
+/* ============ CONVERSATIONS ============ */
+.conv-shell{height:calc(100vh - 64px);display:flex;}
+.conv-list{width:100%;flex-shrink:0;border-right:1px solid rgba(15,23,32,.05);background:#fff;display:flex;flex-direction:column;}
+@media(min-width:640px){.conv-list{width:320px;}}
+.conv-list.mobile-hide{display:none;}
+@media(min-width:640px){.conv-list.mobile-hide{display:flex;}}
+.conv-search{padding:12px;border-bottom:1px solid rgba(15,23,32,.05);}
+.conv-search .box{display:flex;align-items:center;gap:8px;border-radius:12px;background:#f8fafc;padding:8px 12px;color:#94a3ac;font-size:14px;}
+.conv-items{flex:1;overflow-y:auto;}
+.conv-item{width:100%;display:flex;align-items:flex-start;gap:12px;padding:12px 16px;text-align:left;
+  border-bottom:1px solid rgba(15,23,32,.05);transition:background-color .15s;}
+.conv-item:hover{background:#f8fafc;}
+.conv-item.active{background:#f0fbfa;}
+.conv-item .info{flex:1;min-width:0;}
+.conv-item .row1{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.conv-item .name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.conv-item .time{font-size:11px;color:#64748b;font-family:ui-monospace,Menlo,monospace;flex-shrink:0;}
+.conv-item .last{font-size:12px;color:#55636b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+.conv-item .meta{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;}
+.conv-item .channel{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#64748b;}
+.unread-dot{flex-shrink:0;width:20px;height:20px;border-radius:50%;background:#ea580c;color:#fff;font-size:10px;
+  font-weight:600;display:flex;align-items:center;justify-content:center;}
+.conv-main{flex:1;display:flex;flex-direction:column;background:#f8fafc;min-width:0;}
+.conv-header{display:flex;align-items:center;gap:12px;padding:0 20px;height:64px;background:#fff;border-bottom:1px solid rgba(15,23,32,.05);}
+.conv-header .info{flex:1;}
+.conv-header .name{font-size:14px;font-weight:600;}
+.conv-header .channel{font-size:12px;color:#55636b;display:flex;align-items:center;gap:4px;}
+.conv-msgs{flex:1;overflow-y:auto;padding:20px 16px;display:flex;flex-direction:column;gap:12px;}
+@media(min-width:640px){.conv-msgs{padding:20px 24px;}}
+.msg-row{display:flex;}
+.msg-row.customer{justify-content:flex-start;}
+.msg-row.agent{justify-content:flex-end;}
+.bubble{max-width:75%;border-radius:16px;padding:10px 16px;font-size:14px;line-height:1.6;}
+.bubble.customer{background:#fff;color:#0f1720;border-bottom-left-radius:4px;}
+.bubble.agent{background:#0d7876;color:#fff;border-bottom-right-radius:4px;}
+.bubble .meta{display:flex;align-items:center;gap:6px;margin-top:4px;}
+.bubble .meta .time{font-size:10px;font-family:ui-monospace,Menlo,monospace;}
+.bubble.customer .meta .time{color:#64748b;}
+.bubble.agent .meta .time{color:rgba(255,255,255,.7);}
+.bubble .meta .ai-tag{font-size:10px;color:rgba(255,255,255,.7);display:flex;align-items:center;gap:3px;}
+.conv-composer{border-top:1px solid rgba(15,23,32,.05);background:#fff;padding:12px 16px;}
+@media(min-width:640px){.conv-composer{padding:16px;}}
+.ai-suggest-tag{margin-bottom:10px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:#0d7876;}
+.composer-row{display:flex;align-items:flex-end;gap:8px;}
+.composer-row textarea{flex:1;}
+.composer-btns{display:flex;flex-direction:column;gap:6px;}
+.composer-foot{margin-top:8px;display:flex;justify-content:flex-end;}
+
+/* ============ INTEGRATIONS ============ */
+.integ-grid{display:grid;gap:16px;grid-template-columns:1fr;}
+@media(min-width:640px){.integ-grid{grid-template-columns:1fr 1fr;}}
+.integ-card .top{display:flex;align-items:center;gap:12px;}
+.integ-card .ic{width:44px;height:44px;border-radius:12px;background:#e6f7f6;color:#0d7876;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.integ-card .name{font-weight:600;margin-bottom:4px;}
+.integ-card .desc{margin-top:12px;font-size:14px;color:#55636b;}
+
+/* ============ SUBSCRIPTION ============ */
+.sub-head{max-width:520px;margin:0 auto;text-align:center;}
+.sub-head h2{font-size:22px;font-weight:700;}
+.sub-head p{margin-top:8px;font-size:14px;color:#55636b;}
+.plan-grid{display:grid;gap:20px;grid-template-columns:1fr;align-items:start;}
+@media(min-width:640px){.plan-grid{grid-template-columns:repeat(3,1fr);}}
+.plan-card{display:flex;flex-direction:column;transition:box-shadow .2s;position:relative;}
+.plan-card:hover{box-shadow:0 8px 24px rgba(15,23,32,.1);}
+.plan-card.highlighted{border:1px solid #0d7876;box-shadow:0 0 0 1px #0d7876;}
+.plan-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);}
+.plan-card .name{font-weight:600;}
+.plan-price{margin-top:16px;display:flex;align-items:baseline;gap:4px;}
+.plan-price .num{font-family:ui-monospace,Menlo,monospace;font-size:30px;font-weight:700;}
+.plan-price .per{font-size:14px;color:#55636b;}
+.plan-features{margin-top:20px;flex:1;display:flex;flex-direction:column;gap:10px;}
+.plan-features li{display:flex;align-items:flex-start;gap:8px;font-size:14px;list-style:none;}
+.plan-features li svg{color:#0d7876;flex-shrink:0;margin-top:2px;}
+.plan-card .btn{margin-top:24px;}
+
+/* ============ MODAL ============ */
+.modal-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;
+  opacity:0;transition:opacity .25s;}
+.modal-overlay.show{opacity:1;}
+.modal-backdrop{position:absolute;inset:0;background:rgba(10,15,26,.5);backdrop-filter:blur(3px);}
+.modal-box{position:relative;width:100%;max-width:420px;background:#fff;border-radius:16px;box-shadow:0 24px 48px rgba(0,0,0,.25);
+  transform:translateY(8px) scale(.97);opacity:0;transition:transform .25s,opacity .25s;}
+.modal-overlay.show .modal-box{transform:translateY(0) scale(1);opacity:1;}
+.modal-close{position:absolute;top:16px;right:16px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+  border-radius:8px;color:#94a3ac;}
+.modal-close:hover{color:#0f1720;background:#f8fafc;}
+.modal-body{padding:24px;}
+@media(min-width:640px){.modal-body{padding:28px;}}
+.modal-body h3{font-size:18px;font-weight:700;}
+.modal-body p.sub{margin-top:4px;font-size:14px;color:#55636b;}
+.pay-methods{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.pay-method{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:12px;border:1px solid rgba(15,23,32,.1);
+  padding:16px;transition:border-color .15s,background-color .15s;}
+.pay-method:hover{border-color:#0d7876;background:#f0fbfa;}
+.pay-method .ic{width:40px;height:40px;border-radius:8px;background:#e6f7f6;color:#0d7876;display:flex;align-items:center;justify-content:center;}
+.pay-method .lbl{font-size:14px;font-weight:500;}
+.demo-note{margin-top:16px;display:flex;align-items:center;gap:6px;font-size:12px;color:#55636b;}
+.pay-form-actions{margin-top:24px;display:flex;align-items:center;gap:12px;}
+.trial-check{display:flex;align-items:flex-start;gap:10px;font-size:14px;}
+.trial-check input{margin-top:3px;}
+.loading-box,.success-box-modal{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 16px;}
+.spin{animation:spin 1s linear infinite;color:#0d7876;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-box p.t{margin-top:16px;font-weight:600;}
+.loading-box p.d{margin-top:4px;font-size:14px;color:#55636b;}
+.success-box-modal .circle{width:64px;height:64px;border-radius:50%;background:#e7f8f2;display:flex;align-items:center;justify-content:center;}
+.success-box-modal h3{margin-top:16px;}
+.success-box-modal p{margin-top:4px;font-size:14px;color:#55636b;}
+.success-actions{margin-top:24px;width:100%;display:flex;flex-direction:column;gap:10px;}
+
+/* ============ FULL-SCREEN LOADER ============ */
+.boot-loader{position:fixed;inset:0;z-index:200;background:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
+.boot-loader .spin{color:#0d7876;}
+.boot-loader p{font-size:14px;color:#55636b;font-weight:500;}
+.btn-inline-spin{display:inline-flex;}
+
+/* ============ CHART SVG HELPERS ============ */
+.chart-wrap{width:100%;overflow:visible;}
+.chart-tooltip-note{font-size:11px;color:#94a3ac;text-align:right;}
+
+/* toast */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:#0a0f1a;color:#fff;
+  padding:10px 18px;border-radius:999px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:all .25s;z-index:100;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.error{background:#b91c1c;}
+
+/* accessibility: reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important;transition-duration:.001ms !important;}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===================== SUPABASE SDK ===================== -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+
+<script>
+/* =========================================================================
+   PART 1 — SUPABASE SETUP + AUTHENTICATION
+   ========================================================================= */
+const SUPABASE_URL = "https://hakceiqqctwdacenfxba.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_qFu7YzqdQlakUartDJk1xw_Ff9z0tur";
+
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Alias legacy KB module table names to the actual deployed Supabase table names.
+// This prevents duplicate table creation while preserving the existing module IDs.
+const DB_TABLES = {
+  users_data: 'users_data',
+  products: 'products',
+  messages: 'messages',
+  kb_company_info: 'kb_company_information',
+  kb_services: 'kb_services',
+  kb_faqs: 'kb_faqs',
+  kb_shipping: 'kb_shipping_information',
+  kb_payment: 'kb_payment_information',
+  kb_policies: 'kb_policies',
+  kb_business_rules: 'kb_business_rules',
+};
+function dbTable(name){
+  return DB_TABLES[name] || name;
+}
+
+/* ---- Reusable auth helpers ---- */
+async function getCurrentUser(){
+  try{
+    const { data, error } = await supabaseClient.auth.getUser();
+    if(error) throw error;
+    return data.user || null;
+  }catch(e){
+    console.error("getCurrentUser error:", e);
+    return null;
+  }
+}
+
+async function getCurrentSession(){
+  try{
+    const { data, error } = await supabaseClient.auth.getSession();
+    if(error) throw error;
+    return data.session || null;
+  }catch(e){
+    console.error("getCurrentSession error:", e);
+    return null;
+  }
+}
+
+async function signUpUser(name, businessName, email, password){
+  try{
+    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+    if(error) throw error;
+    const user = data.user;
+    if(user){
+      const { error: insertErr } = await supabaseClient.from(dbTable('users_data')).insert({
+        user_id: user.id,
+        name: name,
+        email: email,
+        business_name: businessName,
+        business_category: '',
+        description: '',
+        phone: '',
+        location: '',
+        language: 'English',
+      });
+      if(insertErr) throw insertErr;
+    }
+    return { user, session: data.session, error: null };
+  }catch(e){
+    console.error("signUpUser error:", e);
+    return { user:null, session:null, error: e.message || "Signup failed" };
+  }
+}
+
+async function signInUser(email, password){
+  try{
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if(error) throw error;
+    return { user: data.user, session: data.session, error: null };
+  }catch(e){
+    console.error("signInUser error:", e);
+    return { user:null, session:null, error: e.message || "Login failed" };
+  }
+}
+
+async function signOutUser(){
+  try{
+    const { error } = await supabaseClient.auth.signOut();
+    if(error) throw error;
+    return { error:null };
+  }catch(e){
+    console.error("signOutUser error:", e);
+    return { error: e.message || "Logout failed" };
+  }
+}
+
+async function sendPasswordReset(email){
+  try{
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+    if(error) throw error;
+    return { error:null };
+  }catch(e){
+    console.error("sendPasswordReset error:", e);
+    return { error: e.message || "Could not send reset email" };
+  }
+}
+
+/* =========================================================================
+   PART 2 — USER PROFILE INTEGRATION (users_data)
+   ========================================================================= */
+async function loadUserProfile(userId){
+  try{
+    const { data, error } = await supabaseClient
+      .from(dbTable('users_data'))
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if(error) throw error;
+    return { profile: data, error: null };
+  }catch(e){
+    console.error("loadUserProfile error:", e);
+    return { profile: null, error: e.message || "Database connection error" };
+  }
+}
+
+async function saveUserProfile(userId, profile){
+  try{
+    const payload = {
+      name: profile.name,
+      business_name: profile.business_name,
+      business_category: profile.business_category,
+      description: profile.description,
+      phone: profile.phone,
+      location: profile.location,
+      language: profile.language,
+      email: profile.email,
+    };
+    const { data, error } = await supabaseClient
+      .from(dbTable('users_data'))
+      .update(payload)
+      .eq('user_id', userId)
+      .select()
+      .maybeSingle();
+    if(error) throw error;
+    return { profile: data, error: null };
+  }catch(e){
+    console.error("saveUserProfile error:", e);
+    return { profile: null, error: e.message || "Database connection error" };
+  }
+}
+
+/* =========================================================================
+   PART 3 — PRODUCTS / KNOWLEDGE BASE CRUD (products)
+   ========================================================================= */
+async function loadProducts(userId){
+  try{
+    const { data, error } = await supabaseClient
+      .from(dbTable('products'))
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending:false });
+    if(error) throw error;
+    return { items: data || [], error: null };
+  }catch(e){
+    console.error("loadProducts error:", e);
+    return { items: [], error: e.message || "Database connection error" };
+  }
+}
+
+async function addProduct(userId, item){
+  try{
+    const payload = {
+      user_id: userId,
+      title: item.title !== undefined ? item.title : null,
+      category: item.category !== undefined ? item.category || null : null,
+      description: item.description !== undefined ? item.description || '' : '',
+      short_description: item.short_description !== undefined ? item.short_description || null : null,
+      price: item.price === undefined ? null : item.price,
+      currency: item.currency !== undefined ? item.currency || 'LKR' : 'LKR',
+      discount: item.discount === undefined ? null : item.discount,
+      sku: item.sku !== undefined ? item.sku || null : null,
+      stock: item.stock !== undefined ? item.stock || null : null,
+      keywords: item.keywords !== undefined ? item.keywords || null : null,
+      image_url: item.image_url !== undefined ? item.image_url || null : null,
+      features: item.features !== undefined ? item.features || null : null,
+      benefits: item.benefits !== undefined ? item.benefits || null : null,
+      warranty: item.warranty !== undefined ? item.warranty || null : null,
+      status: item.status !== undefined ? item.status || 'Active' : 'Active',
+    };
+    console.log('PRODUCT SAVE PAYLOAD:', payload);
+    const { data, error } = await supabaseClient.from(dbTable('products')).insert(payload).select().single();
+    if(error) throw error;
+    return { item: data, error: null };
+  }catch(e){
+    console.error("addProduct error:", e);
+    return { item: null, error: e.message || "Could not save product" };
+  }
+}
+
+async function updateProduct(userId, id, item){
+  try{
+    const payload = {
+      title: item.title !== undefined ? item.title : null,
+      category: item.category !== undefined ? item.category || null : null,
+      description: item.description !== undefined ? item.description || '' : '',
+      short_description: item.short_description !== undefined ? item.short_description || null : null,
+      price: item.price === undefined ? null : item.price,
+      currency: item.currency !== undefined ? item.currency || 'LKR' : 'LKR',
+      discount: item.discount === undefined ? null : item.discount,
+      sku: item.sku !== undefined ? item.sku || null : null,
+      stock: item.stock !== undefined ? item.stock || null : null,
+      keywords: item.keywords !== undefined ? item.keywords || null : null,
+      image_url: item.image_url !== undefined ? item.image_url || null : null,
+      features: item.features !== undefined ? item.features || null : null,
+      benefits: item.benefits !== undefined ? item.benefits || null : null,
+      warranty: item.warranty !== undefined ? item.warranty || null : null,
+      status: item.status !== undefined ? item.status || 'Active' : 'Active',
+    };
+    console.log('PRODUCT SAVE PAYLOAD:', payload);
+    const { data, error } = await supabaseClient
+      .from(dbTable('products'))
+      .update(payload)
+      .eq('id', id)
+      .eq('user_id', userId)
+      .select()
+      .single();
+    if(error) throw error;
+    return { item: data, error: null };
+  }catch(e){
+    console.error("updateProduct error:", e);
+    return { item: null, error: e.message || "Could not update product" };
+  }
+}
+
+async function deleteProduct(userId, id){
+  try{
+    const { error } = await supabaseClient
+      .from(dbTable('products'))
+      .delete()
+      .eq('id', id)
+      .eq('user_id', userId);
+    if(error) throw error;
+    return { error: null };
+  }catch(e){
+    console.error("deleteProduct error:", e);
+    return { error: e.message || "Could not delete product" };
+  }
+}
+
+/* =========================================================================
+   PART 4 — MESSAGES / CONVERSATIONS INTEGRATION (messages)
+   ========================================================================= */
+async function loadMessages(userId){
+  try{
+    const { data, error } = await supabaseClient
+      .from(dbTable('messages'))
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending:true });
+    if(error) throw error;
+    return { items: data || [], error: null };
+  }catch(e){
+    console.error("loadMessages error:", e);
+    return { items: [], error: e.message || "Database connection error" };
+  }
+}
+
+async function saveMessage(userId, msg){
+  try{
+    const payload = {
+      user_id: userId,
+      customer_name: msg.customer_name,
+      channel: msg.channel,
+      customer_message: msg.customer_message || '',
+      ai_reply: msg.ai_reply || '',
+      status: msg.status || 'pending',
+    };
+    const { data, error } = await supabaseClient.from(dbTable('messages')).insert(payload).select().single();
+    if(error) throw error;
+    return { item: data, error: null };
+  }catch(e){
+    console.error("saveMessage error:", e);
+    return { item: null, error: e.message || "Could not save message" };
+  }
+}
+
+async function updateMessageStatus(userId, id, fields){
+  try{
+    const { data, error } = await supabaseClient
+      .from(dbTable('messages'))
+      .update(fields)
+      .eq('id', id)
+      .eq('user_id', userId)
+      .select()
+      .single();
+    if(error) throw error;
+    return { item: data, error: null };
+  }catch(e){
+    console.error("updateMessageStatus error:", e);
+    return { item: null, error: e.message || "Could not update message" };
+  }
+}
+
+/* =========================================================================
+   PART 5 — AI KNOWLEDGE CENTER: GENERIC CRUD
+   Covers the 8 KB modules. "Single" tables hold one row per user
+   (Company Info, Shipping, Payment, Refund & Policy, Business Rules).
+   "List" tables hold many rows per user (Services, FAQs — Products
+   reuses the existing products table/functions above).
+   ========================================================================= */
+
+// ---- Single-record tables (upsert on user_id) ----
+async function kbLoadSingle(table, userId){
+  try{
+    const { data, error } = await supabaseClient
+      .from(dbTable(table))
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if(error) throw error;
+    return { record: data, error: null };
+  }catch(e){
+    console.error(`kbLoadSingle(${table}) error:`, e);
+    return { record: null, error: e.message || "Database connection error" };
+  }
+}
+
+async function kbSaveSingle(table, userId, fields){
+  try{
+    const payload = Object.assign({ user_id: userId }, fields, { updated_at: new Date().toISOString() });
+    console.log("SAVE PAYLOAD:", payload);
+    console.log("USER ID:", userId);
+    console.log("AUTH USER:", (await supabaseClient.auth.getUser()).data.user);
+    const { data, error } = await supabaseClient
+      .from(dbTable(table))
+      .upsert(payload, { onConflict: 'user_id' })
+      .select()
+      .maybeSingle();
+    if(error) throw error;
+    return { record: data, error: null };
+  }catch(e){
+    console.error(`kbSaveSingle(${table}) error:`, e);
+    return { record: null, error: e.message || "Could not save changes" };
+  }
+}
+
+// ---- List tables (Services, FAQs) ----
+async function kbLoadList(table, userId){
+  try{
+    const { data, error } = await supabaseClient
+      .from(dbTable(table))
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending:false });
+    if(error) throw error;
+    return { items: data || [], error: null };
+  }catch(e){
+    console.error(`kbLoadList(${table}) error:`, e);
+    return { items: [], error: e.message || "Database connection error" };
+  }
+}
+
+async function kbAddListItem(table, userId, fields){
+  try{
+    const payload = Object.assign({ user_id: userId }, fields, { updated_at: new Date().toISOString() });
+    const { data, error } = await supabaseClient.from(dbTable(table)).insert(payload).select().single();
+    if(error) throw error;
+    return { item: data, error: null };
+  }catch(e){
+    console.error(`kbAddListItem(${table}) error:`, e);
+    return { item: null, error: e.message || "Could not save" };
+  }
+}
+
+async function kbUpdateListItem(table, userId, id, fields){
+  try{
+    const payload = Object.assign({}, fields, { updated_at: new Date().toISOString() });
+    const { data, error } = await supabaseClient
+      .from(dbTable(table))
+      .update(payload)
+      .eq('id', id)
+      .eq('user_id', userId)
+      .select()
+      .single();
+    if(error) throw error;
+    return { item: data, error: null };
+  }catch(e){
+    console.error(`kbUpdateListItem(${table}) error:`, e);
+    return { item: null, error: e.message || "Could not update" };
+  }
+}
+
+async function kbDeleteListItem(table, userId, id){
+  try{
+    const { error } = await supabaseClient.from(dbTable(table)).delete().eq('id', id).eq('user_id', userId);
+    if(error) throw error;
+    return { error: null };
+  }catch(e){
+    console.error(`kbDeleteListItem(${table}) error:`, e);
+    return { error: e.message || "Could not delete" };
+  }
+}
+</script>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================================
+   ICONS — minimal inline SVG factory (replaces lucide-react)
+   ========================================================================= */
+const ICON = {
+  grid:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+  building:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/></svg>',
+  book:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  bot:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg>',
+  chat:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+  plug:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9.5V5a2 2 0 0 0-2-2h-4.5"/><path d="M2 14.5V19a2 2 0 0 0 2 2h4.5"/><path d="M7 7 2 12l5 5M17 7l5 5-5 5M14 4 10 20"/></svg>',
+  card:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
+  menu:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+  x:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  search:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  bell:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+  mail:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></svg>',
+  lock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  user:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  check2:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  save:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+  clock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  trash:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  imgplus:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
+  package:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>',
+  help:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  clipboard:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>',
+  shieldcheck:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+  sparkles:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M5 12H2M22 12h-3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><path d="M12 8a4 4 0 0 0 4 4 4 4 0 0 0-4 4 4 4 0 0 0-4-4 4 4 0 0 0 4-4z"/></svg>',
+  upload:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  imgoff:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/><path d="M13.5 13.5 21 21"/><path d="M21 15V5a2 2 0 0 0-2-2H9"/><path d="M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.41-.59"/></svg>',
+  arrowleft:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+  chevright:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+  wallet:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>',
+  dollar:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1-3 2.5 1.3 2 3 2.5 3 1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></svg>',
+  loader:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+  filetext:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>',
+  arrowright:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+  wrench:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94Z"/></svg>',
+  smile:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>',
+  briefcase:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+  coffee:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>',
+  send:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
+  check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  pencil:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  instagram:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>',
+  globe:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  alert:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+  circle:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>',
+  logout:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+};
+function ic(name){ return ICON[name] || ''; }
+
+/* =========================================================================
+   STATE
+   ========================================================================= */
+const LS_KEY = 'replypilot_ui_prefs_v1'; // UI-only preferences, NOT app data
+
+function defaultState(){
+  return {
+    authScreen: 'login', // login | signup | forgot | app
+    authLoading: false,
+    authError: '',
+    page: 'dashboard',
+    mobileSidebarOpen: false,
+    activePlanId: 'free',
+    currentUser: null, // supabase auth user object
+    business: {
+      name: '', category: '', description: '', location: '',
+      language: 'English', phone: '', email: '',
+    },
+    kbItems: [],
+    kbLoading: false,
+    // AI Knowledge Center: single-record modules (one row per user)
+    kbCompany: {},
+    kbShipping: {},
+    kbPayment: {},
+    kbPolicies: {},
+    kbBusinessRules: {},
+    // AI Knowledge Center: list modules (many rows per user)
+    kbServices: [],
+    kbFaqs: [],
+    // per-module "last updated" timestamps (ISO strings), keyed by module id
+    kbMeta: {},
+    aiSettings: { name:'Sera', language:'English', tone:'Friendly', repliesOn:true, takeover:true },
+    conversations: [],
+    convLoading: false,
+    activeConvId: null,
+    integrations: [
+      { id:'i1', name:'WhatsApp', desc:'Reply to customers on WhatsApp Business automatically.', status:'connected', icon:'chat' },
+      { id:'i2', name:'Messenger', desc:'Connect your Facebook Page inbox.', status:'connected', icon:'chat' },
+      { id:'i3', name:'Instagram', desc:'Handle DMs and comments on Instagram.', status:'action_needed', icon:'instagram' },
+      { id:'i4', name:'Website', desc:'Add a live chat widget to your website.', status:'not_connected', icon:'globe' },
+    ],
+  };
+}
+
+function loadUiPrefs(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {};
+}
+function saveUiPrefs(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({ page: state.page, activePlanId: state.activePlanId, aiSettings: state.aiSettings, integrations: state.integrations }));
+  }catch(e){}
+}
+
+let state = Object.assign(defaultState(), loadUiPrefs());
+state.authScreen = 'login';
+state.currentUser = null;
+
+function setState(patch){
+  Object.assign(state, patch);
+  saveUiPrefs();
+  render();
+}
+
+function toast(msg, isError){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('error', !!isError);
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function friendlyError(err){
+  if(!err) return "Something went wrong";
+  const m = String(err);
+  if(/network|fetch/i.test(m)) return "Database connection error";
+  return m;
+}
+
+/* =========================================================================
+   NAV CONFIG
+   ========================================================================= */
+const NAV_ITEMS = [
+  { id:'dashboard', label:'Dashboard', icon:'grid' },
+  { id:'conversations', label:'Conversations', icon:'chat' },
+  { id:'profile', label:'Business Profile', icon:'building' },
+  { id:'knowledge', label:'Knowledge Base', icon:'book' },
+  { id:'ai', label:'AI Assistant', icon:'bot' },
+  { id:'integrations', label:'Integrations', icon:'plug' },
+  { id:'subscription', label:'Subscription', icon:'card' },
+];
+const PAGE_TITLES = {
+  dashboard:'Dashboard', conversations:'Conversations', profile:'Business Profile',
+  knowledge:'Knowledge Base', ai:'AI Assistant Settings', integrations:'Integrations', subscription:'Subscription',
+};
+
+/* =========================================================================
+   UTIL: element builder
+   ========================================================================= */
+function h(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* =========================================================================
+   RENDER: ROOT
+   ========================================================================= */
+function render(){
+  const root = document.getElementById('app');
+  root.innerHTML = '';
+  if(state.authScreen === 'boot') root.appendChild(renderBootLoader());
+  else if(state.authScreen === 'login') root.appendChild(renderAuthLogin());
+  else if(state.authScreen === 'signup') root.appendChild(renderAuthSignup());
+  else if(state.authScreen === 'forgot') root.appendChild(renderAuthForgot());
+  else root.appendChild(renderAppShell());
+}
+
+function renderBootLoader(){
+  return h(`<div class="boot-loader">${ic('loader').replace('<svg','<svg class="spin"')}<p>Loading your workspace...</p></div>`);
+}
+
+/* =========================================================================
+   AUTH SCREENS
+   ========================================================================= */
+function authSideHTML(){
+  return `
+  <div class="auth-side">
+    <div class="brand"><div class="brand-mark">${ic('bot')}</div><span class="brand-name">ReplyPilot</span></div>
+    <div class="pitch">
+      <p class="headline">Never leave a customer message on read again.</p>
+      <p class="sub">ReplyPilot reads your business info once, then replies to your customers on WhatsApp, Messenger, Instagram, and your website — in English, Sinhala, or Tamil.</p>
+    </div>
+    <div class="foot">
+      <span class="live">${ic('bot')} Sera is replying</span><span>·</span><span>avg. reply time 8 seconds</span>
+    </div>
+    <span class="glow"></span>
+  </div>`;
+}
+
+function errorBoxHTML(){
+  return state.authError ? `<div class="error-box">${ic('alert')}<span>${esc(state.authError)}</span></div>` : '';
+}
+
+function renderAuthLogin(){
+  const wrap = h(`<div class="screen auth-shell">${authSideHTML()}
+    <div class="auth-form-wrap"><div class="auth-form">
+      <h1>Log in to your account</h1>
+      <p class="sub">Pick up right where your customers left off.</p>
+      <div class="body">
+        ${errorBoxHTML()}
+        <div class="field"><label class="f-label">Email address</label>
+          <div class="field-icon-wrap">${ic('mail')}<input class="input" type="email" placeholder="you@business.com" id="login-email"></div></div>
+        <div class="field"><label class="f-label">Password</label>
+          <div class="field-icon-wrap">${ic('lock')}<input class="input" type="password" placeholder="••••••••" id="login-pass"></div>
+          <button class="forgot-link" id="btn-forgot">Forgot your password?</button></div>
+        <button class="btn btn-primary btn-lg btn-block" id="btn-login" ${state.authLoading?'disabled':''}>${state.authLoading?ic('loader').replace('<svg','<svg width="16" height="16" class="spin"'):'Log in'}</button>
+      </div>
+      <p class="auth-footnote">Don't have an account? <button id="btn-goto-signup">Sign up free</button></p>
+    </div></div>
+  </div>`);
+  wrap.querySelector('#btn-login').onclick = async ()=>{
+    const email = wrap.querySelector('#login-email').value.trim();
+    const pass = wrap.querySelector('#login-pass').value;
+    if(!email || !pass){ setState({ authError:'Please enter your email and password.' }); return; }
+    setState({ authLoading:true, authError:'' });
+    const { user, error } = await signInUser(email, pass);
+    if(error || !user){
+      setState({ authLoading:false, authError: friendlyError(error) || 'Login failed' });
+      toast('Login failed', true);
+      return;
+    }
+    toast('Login successful');
+    await bootstrapApp(user);
+  };
+  wrap.querySelector('#btn-forgot').onclick = ()=>{ setState({authScreen:'forgot', authError:''}); };
+  wrap.querySelector('#btn-goto-signup').onclick = ()=>{ setState({authScreen:'signup', authError:''}); };
+  return wrap;
+}
+
+function renderAuthSignup(){
+  const wrap = h(`<div class="screen auth-shell">${authSideHTML()}
+    <div class="auth-form-wrap"><div class="auth-form">
+      <h1>Create your account</h1>
+      <p class="sub">Set up your AI reply assistant in under 5 minutes.</p>
+      <div class="body">
+        ${errorBoxHTML()}
+        <div class="field"><label class="f-label">Your name</label>
+          <div class="field-icon-wrap">${ic('user')}<input class="input" placeholder="Sanduni Bandara" id="su-name"></div></div>
+        <div class="field"><label class="f-label">Business name</label>
+          <div class="field-icon-wrap">${ic('building')}<input class="input" placeholder="Serendib Home Bakes" id="su-business"></div></div>
+        <div class="field"><label class="f-label">Email address</label>
+          <div class="field-icon-wrap">${ic('mail')}<input class="input" type="email" placeholder="you@business.com" id="su-email"></div></div>
+        <div class="field"><label class="f-label">Password</label>
+          <div class="field-icon-wrap">${ic('lock')}<input class="input" type="password" placeholder="At least 8 characters" id="su-pass"></div></div>
+        <button class="btn btn-primary btn-lg btn-block" id="btn-signup" ${state.authLoading?'disabled':''}>${state.authLoading?ic('loader').replace('<svg','<svg width="16" height="16" class="spin"'):'Create account'}</button>
+      </div>
+      <p class="auth-footnote">Already have an account? <button id="btn-goto-login">Log in</button></p>
+    </div></div>
+  </div>`);
+  wrap.querySelector('#btn-signup').onclick = async ()=>{
+    const name = wrap.querySelector('#su-name').value.trim();
+    const business = wrap.querySelector('#su-business').value.trim();
+    const email = wrap.querySelector('#su-email').value.trim();
+    const pass = wrap.querySelector('#su-pass').value;
+    if(!name || !business || !email || !pass || pass.length < 8){
+      setState({ authError: 'Please fill all fields. Password must be at least 8 characters.' });
+      return;
+    }
+    setState({ authLoading:true, authError:'' });
+    const { user, session, error } = await signUpUser(name, business, email, pass);
+    if(error || !user){
+      setState({ authLoading:false, authError: friendlyError(error) || 'Signup failed' });
+      toast('Signup failed', true);
+      return;
+    }
+    toast('Account created successfully');
+    if(!session){
+      // email confirmation required
+      setState({ authLoading:false, authScreen:'login', authError:'' });
+      toast('Check your email to confirm your account, then log in.');
+      return;
+    }
+    await bootstrapApp(user);
+  };
+  wrap.querySelector('#btn-goto-login').onclick = ()=>{ setState({authScreen:'login', authError:''}); };
+  return wrap;
+}
+
+function renderAuthForgot(){
+  const wrap = h(`<div class="screen auth-shell">${authSideHTML()}
+    <div class="auth-form-wrap"><div class="auth-form">
+      <h1>Reset your password</h1>
+      <p class="sub">We'll email you a link to get back into your account.</p>
+      <div class="body" id="forgot-body">
+        ${errorBoxHTML()}
+        <div class="field"><label class="f-label">Email address</label>
+          <div class="field-icon-wrap">${ic('mail')}<input class="input" type="email" placeholder="you@business.com" id="forgot-email"></div></div>
+        <button class="btn btn-primary btn-lg btn-block" id="btn-send-reset" ${state.authLoading?'disabled':''}>${state.authLoading?ic('loader').replace('<svg','<svg width="16" height="16" class="spin"'):'Send reset link'}</button>
+      </div>
+      <p class="auth-footnote">Remembered it? <button id="btn-goto-login2">Back to login</button></p>
+    </div></div>
+  </div>`);
+  wrap.querySelector('#btn-send-reset').onclick = async ()=>{
+    const email = wrap.querySelector('#forgot-email').value.trim();
+    if(!email){ setState({ authError:'Please enter your email address.' }); return; }
+    setState({ authLoading:true, authError:'' });
+    const { error } = await sendPasswordReset(email);
+    setState({ authLoading:false });
+    if(error){
+      setState({ authError: friendlyError(error) });
+      toast('Could not send reset email', true);
+      return;
+    }
+    wrap.querySelector('#forgot-body').innerHTML = `
+      <div class="success-box">${ic('check2')}
+        <div><p class="t">Check your email</p><p class="d">A reset link is on its way.</p></div>
+      </div>`;
+  };
+  wrap.querySelector('#btn-goto-login2').onclick = ()=>{ setState({authScreen:'login', authError:''}); };
+  return wrap;
+}
+
+/* =========================================================================
+   BOOTSTRAP — after successful login/signup, load all user data
+   ========================================================================= */
+async function bootstrapApp(user){
+  state.currentUser = user;
+  state.authScreen = 'boot';
+  state.authLoading = false;
+  state.authError = '';
+  render();
+
+  // Load profile
+  const { profile, error: profErr } = await loadUserProfile(user.id);
+  if(profErr) toast(friendlyError(profErr), true);
+  if(profile){
+    state.business = {
+      name: profile.name || '', category: profile.business_category || '',
+      description: profile.description || '', location: profile.location || '',
+      language: profile.language || 'English', phone: profile.phone || '',
+      email: profile.email || user.email || '',
+    };
+  } else {
+    state.business.email = user.email || '';
+  }
+
+  // Load products (Knowledge Center → Products module)
+  const { items: products, error: prodErr } = await loadProducts(user.id);
+  if(prodErr) toast(friendlyError(prodErr), true);
+  state.kbItems = (products || []).map(mapDbProductToKbItem);
+  if(products && products.length){
+    state.kbMeta.products = { updatedAt: maxTimestamp(products.map(p=>p.updated_at||p.created_at)) };
+  }
+
+  // Load the remaining 7 AI Knowledge Center modules in parallel
+  const [
+    companyRes, shippingRes, paymentRes, policiesRes, rulesRes, servicesRes, faqsRes,
+  ] = await Promise.all([
+    kbLoadSingle('kb_company_information', user.id),
+    kbLoadSingle('kb_shipping_information', user.id),
+    kbLoadSingle('kb_payment_information', user.id),
+    kbLoadSingle('kb_policies', user.id),
+    kbLoadSingle('kb_business_rules', user.id),
+    kbLoadList('kb_services', user.id),
+    kbLoadList('kb_faqs', user.id),
+  ]);
+  [
+    ['company', companyRes], ['shipping', shippingRes], ['payment', paymentRes],
+    ['policies', policiesRes], ['business_rules', rulesRes],
+  ].forEach(([id, res])=>{
+    if(res.error) toast(friendlyError(res.error), true);
+  });
+  state.kbCompany = companyRes.record || {};
+  state.kbShipping = shippingRes.record || {};
+  state.kbPayment = paymentRes.record || {};
+  state.kbPolicies = policiesRes.record || {};
+  state.kbBusinessRules = rulesRes.record || {};
+  if(companyRes.record) state.kbMeta.company = { updatedAt: companyRes.record.updated_at };
+  if(shippingRes.record) state.kbMeta.shipping = { updatedAt: shippingRes.record.updated_at };
+  if(paymentRes.record) state.kbMeta.payment = { updatedAt: paymentRes.record.updated_at };
+  if(policiesRes.record) state.kbMeta.policies = { updatedAt: policiesRes.record.updated_at };
+  if(rulesRes.record) state.kbMeta.business_rules = { updatedAt: rulesRes.record.updated_at };
+
+  if(servicesRes.error) toast(friendlyError(servicesRes.error), true);
+  if(faqsRes.error) toast(friendlyError(faqsRes.error), true);
+  state.kbServices = servicesRes.items || [];
+  state.kbFaqs = faqsRes.items || [];
+  if(state.kbServices.length) state.kbMeta.services = { updatedAt: maxTimestamp(state.kbServices.map(s=>s.updated_at||s.created_at)) };
+  if(state.kbFaqs.length) state.kbMeta.faq = { updatedAt: maxTimestamp(state.kbFaqs.map(f=>f.updated_at||f.created_at)) };
+
+  // Load messages / conversations
+  const { items: msgs, error: msgErr } = await loadMessages(user.id);
+  if(msgErr) toast(friendlyError(msgErr), true);
+  state.conversations = groupMessagesToConversations(msgs || []);
+  state.activeConvId = state.conversations.length ? state.conversations[0].id : null;
+
+  state.authScreen = 'app';
+  render();
+}
+
+function mapDbProductToKbItem(row){
+  return {
+    id: row.id,
+    title: row.title,
+    category: row.category || '', // product's own category, e.g. "Cakes"
+    description: row.description || '',
+    shortDescription: row.short_description || '',
+    price: row.price === null || row.price === undefined ? undefined : row.price,
+    currency: row.currency || 'LKR',
+    discount: row.discount === null || row.discount === undefined ? undefined : row.discount,
+    sku: row.sku || '',
+    stock: row.stock || undefined,
+    keywords: row.keywords || '',
+    imageUrl: row.image_url || '',
+    features: row.features || '',
+    benefits: row.benefits || '',
+    warranty: row.warranty || '',
+    status: row.status || 'Active',
+    updatedAt: row.updated_at || row.created_at || null,
+  };
+}
+
+function groupMessagesToConversations(rows){
+  const byCustomer = {};
+  rows.forEach(r=>{
+    const key = r.customer_name + '|' + r.channel;
+    if(!byCustomer[key]){
+      byCustomer[key] = {
+        id: key,
+        customerName: r.customer_name,
+        channel: r.channel,
+        initials: (r.customer_name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(),
+        messages: [],
+        tag: null,
+        unread: 0,
+      };
+    }
+    const conv = byCustomer[key];
+    if(r.customer_message){
+      conv.messages.push({ id: r.id+'-c', from:'customer', text:r.customer_message, time: fmtTime(r.created_at) });
+    }
+    if(r.ai_reply){
+      conv.messages.push({ id: r.id+'-a', from:'ai', text:r.ai_reply, time: fmtTime(r.created_at) });
+    }
+    conv.lastRowId = r.id;
+    conv.lastMessage = r.ai_reply || r.customer_message || '';
+    conv.time = fmtTime(r.created_at);
+    conv.tag = r.status || conv.tag;
+    conv.draft = '';
+  });
+  return Object.values(byCustomer);
+}
+function fmtTime(ts){
+  if(!ts) return '';
+  try{ return new Date(ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; }
+}
+function maxTimestamp(list){
+  const valid = (list||[]).filter(Boolean);
+  if(!valid.length) return null;
+  return valid.reduce((a,b)=> new Date(a) > new Date(b) ? a : b);
+}
+function fmtRelative(ts){
+  if(!ts) return 'Not started';
+  const d = new Date(ts);
+  const diffMs = Date.now() - d.getTime();
+  const mins = Math.floor(diffMs/60000);
+  if(mins < 1) return 'Updated just now';
+  if(mins < 60) return `Updated ${mins}m ago`;
+  const hrs = Math.floor(mins/60);
+  if(hrs < 24) return `Updated ${hrs}h ago`;
+  const days = Math.floor(hrs/24);
+  if(days < 30) return `Updated ${days}d ago`;
+  return `Updated ${d.toLocaleDateString()}`;
+}
+
+/* =========================================================================
+   APP SHELL
+   ========================================================================= */
+function renderAppShell(){
+  const wrap = h(`<div class="screen app-shell">
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <div class="brand"><div class="brand-mark">${ic('bot')}</div><span class="brand-name">ReplyPilot</span></div>
+        <button class="sidebar-close" id="sidebar-close">${ic('x')}</button>
+      </div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+      <div class="sidebar-foot">
+        <div class="usage-box">
+          <p class="lbl">Monthly usage</p>
+          <div class="usage-bar"><div class="fill" style="width:68%"></div></div>
+          <p class="txt">680 / 1,000 AI replies</p>
+        </div>
+        <button class="logout-btn" id="btn-logout">${ic('logout')}Log out</button>
+      </div>
+    </aside>
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="btn-open-menu">${ic('menu')}</button>
+          <h1 id="page-title"></h1>
+        </div>
+        <div class="topbar-right">
+          <div class="search-box">${ic('search')}<span>Search conversations...</span></div>
+          <button class="icon-btn">${ic('bell')}<span class="dot"></span></button>
+          <div class="avatar">${esc(initialsFor(state.business.name || (state.currentUser&&state.currentUser.email) || 'U'))}</div>
+        </div>
+      </header>
+      <main class="main-content" id="main-content"></main>
+    </div>
+  </div>`);
+
+  // sidebar nav items
+  const navEl = wrap.querySelector('#sidebar-nav');
+  NAV_ITEMS.forEach(item=>{
+    const btn = h(`<button class="nav-item ${state.page===item.id?'active':''}">${ic(item.icon)}<span>${item.label}</span></button>`);
+    btn.onclick = ()=>{ setState({ page:item.id, mobileSidebarOpen:false }); };
+    navEl.appendChild(btn);
+  });
+
+  wrap.querySelector('#page-title').textContent = PAGE_TITLES[state.page];
+  if(state.mobileSidebarOpen){
+    wrap.querySelector('#sidebar').classList.add('open');
+    wrap.querySelector('#sidebar-overlay').classList.add('show');
+  }
+  wrap.querySelector('#btn-open-menu').onclick = ()=>{ setState({ mobileSidebarOpen:true }); };
+  wrap.querySelector('#sidebar-close').onclick = ()=>{ setState({ mobileSidebarOpen:false }); };
+  wrap.querySelector('#sidebar-overlay').onclick = ()=>{ setState({ mobileSidebarOpen:false }); };
+  wrap.querySelector('#btn-logout').onclick = async ()=>{
+    const { error } = await signOutUser();
+    if(error){ toast(friendlyError(error), true); return; }
+    state = Object.assign(defaultState(), { authScreen:'login' });
+    render();
+    toast('Logged out');
+  };
+
+  const main = wrap.querySelector('#main-content');
+  const pageRenderers = {
+    dashboard: renderDashboardPage, conversations: renderConversationsPage, profile: renderProfilePage,
+    knowledge: renderKnowledgePage, ai: renderAISettingsPage, integrations: renderIntegrationsPage,
+    subscription: renderSubscriptionPage,
+  };
+  main.appendChild(pageRenderers[state.page]());
+  return wrap;
+}
+function initialsFor(name){
+  return (name||'U').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase() || 'U';
+}
+
+/* =========================================================================
+   DASHBOARD PAGE  (SVG charts, no Recharts)
+   ========================================================================= */
+const messagesPerDay = [
+  {day:'Mon',v:82},{day:'Tue',v:96},{day:'Wed',v:74},{day:'Thu',v:110},{day:'Fri',v:138},{day:'Sat',v:152},{day:'Sun',v:99},
+];
+const engagementData = [
+  {day:'Mon',replied:78,engaged:54},{day:'Tue',replied:90,engaged:61},{day:'Wed',replied:70,engaged:48},
+  {day:'Thu',replied:104,engaged:79},{day:'Fri',replied:130,engaged:98},{day:'Sat',replied:145,engaged:112},{day:'Sun',replied:94,engaged:66},
+];
+const aiPerformanceData = [ {name:'Auto-resolved', value:62}, {name:'Approved w/ edits', value:24}, {name:'Handed to human', value:14} ];
+const pieColors = ['#0E7C7B','#4FD1C5','#FF6B4A'];
+
+function svgAreaChart(data, key, width, height){
+  const pad = {t:10,r:10,b:24,l:32};
+  const w = width - pad.l - pad.r, hgt = height - pad.t - pad.b;
+  const max = Math.max(...data.map(d=>d[key])) * 1.15;
+  const stepX = w / (data.length - 1);
+  const pts = data.map((d,i)=>[pad.l + i*stepX, pad.t + hgt - (d[key]/max)*hgt]);
+  const linePath = pts.map((p,i)=> (i===0?'M':'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const areaPath = linePath + ` L${pts[pts.length-1][0].toFixed(1)},${pad.t+hgt} L${pts[0][0].toFixed(1)},${pad.t+hgt} Z`;
+  const gridLines = [0,.25,.5,.75,1].map(f=>{
+    const y = pad.t + hgt*f;
+    return `<line x1="${pad.l}" y1="${y}" x2="${width-pad.r}" y2="${y}" stroke="#EEF1F1" stroke-width="1"/>`;
+  }).join('');
+  const xLabels = data.map((d,i)=>`<text x="${pts[i][0]}" y="${height-6}" font-size="11" fill="#55636B" text-anchor="middle">${d.day}</text>`).join('');
+  return `<svg viewBox="0 0 ${width} ${height}" class="chart-wrap" role="img" aria-label="Messages per day chart">
+    <defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E7C7B" stop-opacity="0.28"/><stop offset="100%" stop-color="#0E7C7B" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${gridLines}
+    <path d="${areaPath}" fill="url(#areaGrad)"/>
+    <path d="${linePath}" fill="none" stroke="#0E7C7B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#0E7C7B"/>`).join('')}
+    ${xLabels}
+  </svg>`;
+}
+
+function svgBarChartDual(data, width, height){
+  const pad = {t:10,r:10,b:24,l:32};
+  const w = width - pad.l - pad.r, hgt = height - pad.t - pad.b;
+  const max = Math.max(...data.map(d=>Math.max(d.replied,d.engaged))) * 1.15;
+  const groupW = w / data.length;
+  const barW = groupW * 0.32;
+  let bars = '';
+  data.forEach((d,i)=>{
+    const gx = pad.l + i*groupW + groupW*0.5;
+    const h1 = (d.replied/max)*hgt, h2 = (d.engaged/max)*hgt;
+    bars += `<rect x="${(gx-barW-2).toFixed(1)}" y="${(pad.t+hgt-h1).toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" rx="4" fill="#0E7C7B"/>`;
+    bars += `<rect x="${(gx+2).toFixed(1)}" y="${(pad.t+hgt-h2).toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" rx="4" fill="#FF8B6E"/>`;
+    bars += `<text x="${gx.toFixed(1)}" y="${height-6}" font-size="11" fill="#55636B" text-anchor="middle">${d.day}</text>`;
+  });
+  const gridLines = [0,.25,.5,.75,1].map(f=>{
+    const y = pad.t + hgt*f;
+    return `<line x1="${pad.l}" y1="${y}" x2="${width-pad.r}" y2="${y}" stroke="#EEF1F1" stroke-width="1"/>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${width} ${height}" class="chart-wrap" role="img" aria-label="Customer engagement chart">${gridLines}${bars}</svg>`;
+}
+
+function svgDonut(data, colors, size){
+  const total = data.reduce((s,d)=>s+d.value,0);
+  const r = size/2 - 6, cx=size/2, cy=size/2, innerR = r*0.62;
+  let angle = -90;
+  let paths = '';
+  data.forEach((d,i)=>{
+    const frac = d.value/total;
+    const sweep = frac*360;
+    const large = sweep>180?1:0;
+    const a0 = angle*Math.PI/180, a1=(angle+sweep)*Math.PI/180;
+    const x0=cx+r*Math.cos(a0), y0=cy+r*Math.sin(a0), x1=cx+r*Math.cos(a1), y1=cy+r*Math.sin(a1);
+    const ix0=cx+innerR*Math.cos(a1), iy0=cy+innerR*Math.sin(a1), ix1=cx+innerR*Math.cos(a0), iy1=cy+innerR*Math.sin(a0);
+    paths += `<path d="M${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 ${large} 1 ${x1.toFixed(2)},${y1.toFixed(2)} L${ix0.toFixed(2)},${iy0.toFixed(2)} A${innerR},${innerR} 0 ${large} 0 ${ix1.toFixed(2)},${iy1.toFixed(2)} Z" fill="${colors[i%colors.length]}"/>`;
+    angle += sweep;
+  });
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="AI response performance donut chart">${paths}</svg>`;
+}
+
+function renderDashboardPage(){
+  const el = h(`<div class="page">
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="grid-3" style="margin-top:20px;">
+      <div class="card">
+        <h3 class="title">Messages per day</h3><p class="subtitle">Last 7 days across all channels</p>
+        ${svgAreaChart(messagesPerDay,'v',560,260)}
+      </div>
+      <div class="card">
+        <h3 class="title">AI response performance</h3><p class="subtitle">How replies were handled</p>
+        <div style="display:flex;justify-content:center;">${svgDonut(aiPerformanceData,pieColors,150)}</div>
+        <div id="pie-legend" style="margin-top:8px;"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <h3 class="title">Customer engagement</h3><p class="subtitle">Replies sent vs. customers who engaged back</p>
+      ${svgBarChartDual(engagementData,720,240)}
+      <div style="display:flex;gap:16px;margin-top:12px;font-size:12px;color:#55636b;">
+        <span style="display:flex;align-items:center;gap:6px;"><span class="legend-dot" style="background:#0E7C7B"></span>Replies sent</span>
+        <span style="display:flex;align-items:center;gap:6px;"><span class="legend-dot" style="background:#FF8B6E"></span>Customers engaged</span>
+      </div>
+    </div>
+  </div>`);
+
+  const totalConvs = state.conversations.length;
+  const aiRepliesSent = state.conversations.reduce((s,c)=>s + c.messages.filter(m=>m.from==='ai').length, 0);
+  const stats = [
+    {label:'Total conversations', value: String(totalConvs), delta:'live from database', icon:'chat'},
+    {label:'AI replies sent', value: String(aiRepliesSent), delta:'live from database', icon:'bot'},
+    {label:'Leads generated', value:'83', delta:'+5 today', icon:'user'},
+    {label:'Time saved', value:'61 hrs', delta:'vs. manual replies', icon:'clock'},
+    {label:'Monthly usage', value:'68%', delta:'680 / 1,000 replies', icon:'grid'},
+  ];
+  const grid = el.querySelector('#stat-grid');
+  stats.forEach(s=>{
+    grid.appendChild(h(`<div class="card stat-card">
+      <div class="top"><p class="lbl">${s.label}</p><div class="ic">${ic(s.icon)}</div></div>
+      <p class="val">${s.value}</p><p class="delta">${s.delta}</p><span class="deco"></span>
+    </div>`));
+  });
+  const legend = el.querySelector('#pie-legend');
+  aiPerformanceData.forEach((d,i)=>{
+    legend.appendChild(h(`<div class="legend-row"><span class="lft"><span class="legend-dot" style="background:${pieColors[i]}"></span>${d.name}</span><span class="val">${d.value}%</span></div>`));
+  });
+  return el;
+}
+
+/* =========================================================================
+   BUSINESS PROFILE PAGE
+   ========================================================================= */
+const BUSINESS_CATEGORY_OPTIONS = ['Retail Shop','Restaurant & Food','Car Dealer','Real Estate','Hotel & Tourism','Medical Clinic','Education & Courses','Beauty & Salon','Online Store','Freelance Service','Finance & Insurance','Other Business'];
+
+function renderProfilePage(){
+  const b = state.business;
+  const el = h(`<div class="page page-wide">
+    <div class="profile-grid">
+      <div class="card col-span-2" style="grid-column:1/-1;">
+        <h3 class="title" style="margin-bottom:16px;">Basic information</h3>
+        <div class="form-grid cols-2">
+          <div class="field"><label class="f-label">Business name</label><input class="input" id="pf-name" value="${esc(b.name)}"></div>
+          <div class="field"><label class="f-label">Business category</label>
+            <select class="select" id="pf-category">
+              <option value="" ${!b.category?'selected':''} disabled>Select a category</option>
+              ${BUSINESS_CATEGORY_OPTIONS.map(o=>`<option value="${o}" ${b.category===o?'selected':''}>${o}</option>`).join('')}
+            </select></div>
+          <div class="field col-span-2"><label class="f-label">Description</label><textarea class="textarea" rows="3" id="pf-desc">${esc(b.description)}</textarea></div>
+          <div class="field"><label class="f-label">Location</label><input class="input" id="pf-loc" value="${esc(b.location)}"></div>
+          <div class="field"><label class="f-label">Preferred language</label>
+            <select class="select" id="pf-lang">
+              ${['English','Sinhala','Tamil'].map(l=>`<option ${b.language===l?'selected':''}>${l}</option>`).join('')}
+            </select></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="title" style="margin-bottom:16px;">Contact details</h3>
+        <div class="field"><label class="f-label">Phone number</label><input class="input" id="pf-phone" value="${esc(b.phone)}"></div>
+        <div class="field" style="margin-top:16px;"><label class="f-label">Email address</label><input class="input" id="pf-email" value="${esc(b.email)}"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;"><span style="color:#0d7876">${ic('clock')}</span><h3 class="title" style="margin:0;">Working hours</h3></div>
+        <div class="hours-row"><span>Mon–Thu 9am–6pm</span></div>
+        <div class="hours-row"><span>Fri–Sat 9am–8pm</span></div>
+        <div class="hours-row"><span>Sunday: Closed</span></div>
+      </div>
+    </div>
+    <div style="margin-top:20px;display:flex;align-items:center;gap:12px;">
+      <button class="btn btn-primary" id="pf-save">${ic('save')}Save changes</button>
+      <span id="pf-saved" style="font-size:14px;font-weight:500;color:#0d7876;display:none;">Saved</span>
+    </div>
+  </div>`);
+
+  el.querySelector('#pf-save').onclick = async ()=>{
+    if(!state.currentUser){ toast('You must be logged in', true); return; }
+    const saveBtn = el.querySelector('#pf-save');
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = ic('loader').replace('<svg','<svg width="14" height="14" class="spin"') + 'Saving...';
+    const updated = {
+      name: el.querySelector('#pf-name').value,
+      business_name: el.querySelector('#pf-name').value,
+      business_category: el.querySelector('#pf-category').value,
+      description: el.querySelector('#pf-desc').value,
+      location: el.querySelector('#pf-loc').value,
+      language: el.querySelector('#pf-lang').value,
+      phone: el.querySelector('#pf-phone').value,
+      email: el.querySelector('#pf-email').value,
+    };
+    const { profile, error } = await saveUserProfile(state.currentUser.id, updated);
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = ic('save') + 'Save changes';
+    if(error){
+      toast('Database connection error', true);
+      return;
+    }
+    state.business = {
+      name: updated.name, category: updated.business_category, description: updated.description,
+      location: updated.location, language: updated.language, phone: updated.phone, email: updated.email,
+    };
+    el.querySelector('#pf-saved').style.display = 'inline';
+    toast('Business profile saved');
+  };
+  return el;
+}
+
+/* =========================================================================
+   AI KNOWLEDGE CENTER — 8 modules, config-driven, collapsible cards
+   Modules: Company Info, Products, Services, FAQ, Shipping, Payment,
+   Refund & Policy, Business Rules.
+   "single" modules save one row per user (auto-save, debounced).
+   "list" modules (Services, FAQ, Products) support add/edit/delete/search.
+   ========================================================================= */
+
+const BUSINESS_CATEGORY_OPTIONS_KB = BUSINESS_CATEGORY_OPTIONS; // reuse existing list from Profile page
+
+// ---- Field configs per module (drives form rendering + completion %) ----
+const KB_SECTIONS = [
+  { id:'company', label:'Company Information', icon:'building', tint:'#e7f8f2', tintColor:'#047857',
+    type:'company', desc:'The core facts your AI uses to introduce and describe your business.',
+    fields:[
+      { key:'business_name', label:'Business Name', type:'text', required:true },
+      { key:'business_category', label:'Business Category', type:'select', options:BUSINESS_CATEGORY_OPTIONS_KB },
+      { key:'description', label:'Company Description', type:'textarea' },
+      { key:'about_us', label:'About Us', type:'textarea' },
+      { key:'website', label:'Website', type:'url', placeholder:'https://example.com' },
+      { key:'email', label:'Email', type:'email' },
+      { key:'phone', label:'Phone Number', type:'tel' },
+      { key:'address', label:'Address', type:'textarea' },
+      { key:'working_hours', label:'Working Hours', type:'text', placeholder:'Mon–Fri 9am–6pm' },
+      { key:'timezone', label:'Timezone', type:'text', placeholder:'Asia/Colombo' },
+      { key:'social_facebook', label:'Facebook URL', type:'url' },
+      { key:'social_instagram', label:'Instagram URL', type:'url' },
+      { key:'social_whatsapp', label:'WhatsApp Number / Link', type:'text' },
+      { key:'social_other', label:'Other Social Link', type:'url' },
+    ]},
+  { id:'products', label:'Products', icon:'package', tint:'#e6f7f6', tintColor:'#0d7876',
+    type:'products', desc:'Everything your AI needs to answer product questions and recommend items.' },
+  { id:'services', label:'Services', icon:'wrench', tint:'#e6f7f6', tintColor:'#0d7876',
+    type:'list', table:'kb_services', itemLabel:'Service', titleKey:'name', searchable:true,
+    desc:'Bookable or ongoing services your business offers.',
+    fields:[
+      { key:'name', label:'Service Name', type:'text', required:true },
+      { key:'category', label:'Category', type:'text' },
+      { key:'description', label:'Description', type:'textarea' },
+      { key:'price', label:'Price', type:'number' },
+      { key:'duration', label:'Duration', type:'text', placeholder:'e.g. 45 minutes' },
+      { key:'availability', label:'Availability', type:'text', placeholder:'e.g. Mon–Sat 9am–6pm' },
+      { key:'requirements', label:'Requirements', type:'textarea' },
+    ]},
+  { id:'faq', label:'Frequently Asked Questions', icon:'help', tint:'#fef6e6', tintColor:'#b45309',
+    type:'list', table:'kb_faqs', itemLabel:'FAQ', titleKey:'question', searchable:true, filterableCategory:true,
+    desc:'Common customer questions, answered once so the AI never has to guess.',
+    fields:[
+      { key:'question', label:'Question', type:'text', required:true },
+      { key:'answer', label:'Answer', type:'textarea', required:true },
+      { key:'category', label:'Category', type:'text' },
+    ]},
+  { id:'shipping', label:'Shipping Information', icon:'package', tint:'#e6f7f6', tintColor:'#0d7876',
+    type:'single', table:'kb_shipping_information', desc:'How orders get to customers.',
+    fields:[
+      { key:'methods', label:'Shipping Methods', type:'textarea', placeholder:'e.g. Courier, Store Pickup, Postal' },
+      { key:'delivery_time', label:'Delivery Time', type:'text', placeholder:'e.g. 2–4 business days' },
+      { key:'shipping_cost', label:'Shipping Cost', type:'text', placeholder:'e.g. Rs. 350 flat, free over Rs. 5,000' },
+      { key:'countries', label:'Countries', type:'textarea' },
+      { key:'tracking_info', label:'Tracking Information', type:'textarea' },
+    ]},
+  { id:'payment', label:'Payment Information', icon:'dollar', tint:'#e6f7f6', tintColor:'#0d7876',
+    type:'single', table:'kb_payment_information', desc:'How customers can pay you.',
+    fields:[
+      { key:'accepted_methods', label:'Accepted Payment Methods', type:'textarea', placeholder:'e.g. Cash, Card, Bank Transfer' },
+      { key:'bank_details', label:'Bank Details', type:'textarea' },
+      { key:'stripe_info', label:'Stripe Information', type:'text' },
+      { key:'paypal_info', label:'PayPal Information', type:'text' },
+      { key:'cod_enabled', label:'Cash On Delivery Available', type:'checkbox' },
+      { key:'other_methods', label:'Other Payment Methods', type:'textarea' },
+    ]},
+  { id:'policies', label:'Refund & Policy Information', icon:'shieldcheck', tint:'#fff1ec', tintColor:'#e0552c',
+    type:'single', table:'kb_policies', desc:'Return, refund, warranty and legal policies your AI must follow exactly.',
+    fields:[
+      { key:'return_policy', label:'Return Policy', type:'textarea' },
+      { key:'refund_policy', label:'Refund Policy', type:'textarea' },
+      { key:'exchange_policy', label:'Exchange Policy', type:'textarea' },
+      { key:'warranty_policy', label:'Warranty Policy', type:'textarea' },
+      { key:'cancellation_policy', label:'Cancellation Policy', type:'textarea' },
+      { key:'privacy_policy', label:'Privacy Policy', type:'textarea' },
+      { key:'terms_of_service', label:'Terms Of Service', type:'textarea' },
+    ]},
+  { id:'business_rules', label:'Business Rules', icon:'clipboard', tint:'#fef6e6', tintColor:'#b45309',
+    type:'single', table:'kb_business_rules', desc:'Operating rules and behavior guardrails that train how the AI responds.',
+    fields:[
+      { key:'min_order', label:'Minimum Order Rules', type:'text' },
+      { key:'max_order', label:'Maximum Order Rules', type:'text' },
+      { key:'delivery_areas', label:'Delivery Areas', type:'textarea' },
+      { key:'office_hours', label:'Office Hours', type:'text' },
+      { key:'holidays', label:'Business Holidays', type:'textarea' },
+      { key:'special_instructions', label:'Special Instructions', type:'textarea',
+        placeholder:'e.g. Always answer politely. Never guess information. Ask questions when information is missing. Reply in the customer\'s language.' },
+    ]},
+];
+const KB_SECTION_MAP = {}; KB_SECTIONS.forEach(s=>KB_SECTION_MAP[s.id]=s);
+
+// ---- Module-level UI state (not persisted — resets on reload) ----
+let kbOpenId = 'company';        // which accordion card is expanded
+let kbGlobalSearch = '';
+let kbListEditing = {};          // { [sectionId]: itemId|null } currently-open add/edit form
+let kbListForm = {};             // { [sectionId]: {field values} } draft for add/edit form
+let kbListCategoryFilter = {};   // { faq: 'Delivery' } etc.
+let kbSaveTimers = {};           // debounce timers per single-record section
+let kbSavingState = {};          // { [sectionId]: 'idle'|'saving'|'saved' } small inline indicator
+
+function kbEmptyFormFor(section){
+  const f = {};
+  (section.fields||[]).forEach(fld=>{ f[fld.key] = fld.type==='checkbox' ? false : ''; });
+  if(section.id === 'products'){
+    Object.assign(f, { title:'', category:'', description:'', shortDescription:'', price:'', currency:'LKR',
+      discount:'', sku:'', stock:'In Stock', keywords:'', imageUrl:'', features:'', benefits:'', warranty:'', status:'Active' });
+  }
+  return f;
+}
+
+// ---- Completion % helpers ----
+function kbFieldFilled(section, sourceObj){
+  const totalFields = section.fields.length;
+  if(!totalFields) return 0;
+  let filled = 0;
+  section.fields.forEach(fld=>{
+    const v = sourceObj ? sourceObj[fld.key] : null;
+    if(fld.type==='checkbox'){ if(v) filled++; }
+    else if(v !== undefined && v !== null && String(v).trim() !== '') filled++;
+  });
+  return Math.round((filled/totalFields)*100);
+}
+function kbSectionCompletion(section){
+  if(section.type === 'company') return kbFieldFilled(section, state.kbCompany);
+  if(section.type === 'single') return kbFieldFilled(section, kbSingleRecordFor(section.id));
+  if(section.type === 'products') return state.kbItems.length ? 100 : 0;
+  if(section.type === 'list') return kbListItemsFor(section.id).length ? 100 : 0;
+  return 0;
+}
+function kbOverallCompletion(){
+  const total = KB_SECTIONS.reduce((s,sec)=>s+kbSectionCompletion(sec),0);
+  return Math.round(total/KB_SECTIONS.length);
+}
+function kbSingleRecordFor(id){
+  if(id==='shipping') return state.kbShipping;
+  if(id==='payment') return state.kbPayment;
+  if(id==='policies') return state.kbPolicies;
+  if(id==='business_rules') return state.kbBusinessRules;
+  return {};
+}
+function kbListItemsFor(id){
+  if(id==='services') return state.kbServices;
+  if(id==='faq') return state.kbFaqs;
+  return [];
+}
+function kbLastUpdatedLabel(id){
+  const meta = state.kbMeta[id];
+  return fmtRelative(meta ? meta.updatedAt : null);
+}
+
+/* =========================================================================
+   PAGE ENTRY
+   ========================================================================= */
+function renderKnowledgePage(){
+  const overall = kbOverallCompletion();
+  const q = kbGlobalSearch.trim().toLowerCase();
+
+  const el = h(`<div class="page page-wide">
+    <div class="kb-hero">
+      <div class="kb-hero-top">
+        <div>
+          <h2 class="kb-hero-title">AI Knowledge Center</h2>
+          <p class="kb-hero-sub">Teach your AI everything about the business — it answers customers using only what's saved here.</p>
+        </div>
+        <div class="kb-progress-ring" style="--pct:${overall}">
+          <span>${overall}%</span>
+        </div>
+      </div>
+      <div class="kb-progress-bar"><div class="fill" style="width:${overall}%"></div></div>
+      <div class="search-input-wrap" style="margin:16px 0 0;">${ic('search')}
+        <input class="input" id="kb-global-search" placeholder="Search the knowledge base..." value="${esc(kbGlobalSearch)}">
+      </div>
+    </div>
+    <div class="kb-accordion" id="kb-accordion"></div>
+  </div>`);
+
+  el.querySelector('#kb-global-search').oninput = (e)=>{
+    kbGlobalSearch = e.target.value;
+    rerenderKnowledgeOnly();
+    requestAnimationFrame(()=>{
+      const inp = document.getElementById('kb-global-search');
+      if(inp){ inp.focus(); const v=inp.value; inp.value=''; inp.value=v; }
+    });
+  };
+
+  const acc = el.querySelector('#kb-accordion');
+  let anyVisible = false;
+  KB_SECTIONS.forEach(section=>{
+    const matches = !q || kbSectionMatchesQuery(section, q);
+    if(!matches) return;
+    anyVisible = true;
+    acc.appendChild(renderKbSectionCard(section));
+  });
+  if(!anyVisible){
+    acc.appendChild(h(`<div class="empty-state card">
+      <div class="ic">${ic('sparkles')}</div>
+      <p class="lbl">No matching results</p>
+      <p class="hint">Try a different search term.</p>
+    </div>`));
+  }
+  return el;
+}
+function rerenderKnowledgeOnly(){
+  const main = document.getElementById('main-content');
+  if(!main) return render();
+  main.innerHTML = '';
+  main.appendChild(renderKnowledgePage());
+}
+function kbSectionMatchesQuery(section, q){
+  if(section.label.toLowerCase().includes(q)) return true;
+  if(section.type==='products') return state.kbItems.some(i=> (i.title||'').toLowerCase().includes(q) || (i.description||'').toLowerCase().includes(q));
+  if(section.type==='list') return kbListItemsFor(section.id).some(i=> Object.values(i).some(v=> typeof v==='string' && v.toLowerCase().includes(q)));
+  if(section.type==='single') { const rec = kbSingleRecordFor(section.id); return Object.values(rec||{}).some(v=> typeof v==='string' && v.toLowerCase().includes(q)); }
+  if(section.type==='company') return Object.values(state.kbCompany||{}).some(v=> typeof v==='string' && v.toLowerCase().includes(q));
+  return false;
+}
+
+/* =========================================================================
+   ACCORDION CARD SHELL
+   ========================================================================= */
+function renderKbSectionCard(section){
+  const isOpen = kbOpenId === section.id;
+  const pct = kbSectionCompletion(section);
+  const saveState_ = kbSavingState[section.id];
+  const card = h(`<div class="kb-acc-card ${isOpen?'open':''}">
+    <button class="kb-acc-header">
+      <div class="ic" style="background:${section.tint};color:${section.tintColor}">${ic(section.icon)}</div>
+      <div class="kb-acc-headtext">
+        <p class="kb-acc-title">${section.label}</p>
+        <p class="kb-acc-desc">${section.desc||''}</p>
+      </div>
+      <div class="kb-acc-meta">
+        <span class="badge ${pct===100?'badge-success':pct>0?'badge-warning':'badge-neutral'}">${pct}%</span>
+        <span class="kb-acc-updated">${saveState_==='saving'?'Saving…':saveState_==='saved'?'Saved':kbLastUpdatedLabel(section.id)}</span>
+        <span class="kb-acc-chev">${ic('chevright')}</span>
+      </div>
+    </button>
+    <div class="kb-acc-body" id="kb-body-${section.id}"></div>
+  </div>`);
+  card.querySelector('.kb-acc-header').onclick = ()=>{
+    kbOpenId = isOpen ? null : section.id;
+    rerenderKnowledgeOnly();
+  };
+  if(isOpen){
+    const body = card.querySelector('.kb-acc-body');
+    if(section.type==='company') body.appendChild(renderKbCompanyForm(section));
+    else if(section.type==='single') body.appendChild(renderKbSingleForm(section));
+    else if(section.type==='products') body.appendChild(renderKbProductsModule(section));
+    else if(section.type==='list') body.appendChild(renderKbListModule(section));
+  }
+  return card;
+}
+
+/* =========================================================================
+   GENERIC FIELD RENDERER
+   ========================================================================= */
+function kbRenderField(fld, value, idPrefix){
+  const id = `${idPrefix}-${fld.key}`;
+  const val = value===undefined || value===null ? '' : value;
+  if(fld.type==='textarea'){
+    return `<div class="field ${fld.wide?'col-span-2':''}"><label class="f-label">${fld.label}${fld.required?' *':''}</label>
+      <textarea class="textarea" rows="3" id="${id}" placeholder="${esc(fld.placeholder||'')}">${esc(val)}</textarea></div>`;
+  }
+  if(fld.type==='select'){
+    return `<div class="field"><label class="f-label">${fld.label}${fld.required?' *':''}</label>
+      <select class="select" id="${id}">
+        <option value="" ${!val?'selected':''} disabled>Select...</option>
+        ${(fld.options||[]).map(o=>`<option value="${esc(o)}" ${val===o?'selected':''}>${esc(o)}</option>`).join('')}
+      </select></div>`;
+  }
+  if(fld.type==='checkbox'){
+    return `<div class="field"><label class="f-label">${fld.label}</label>
+      <div class="toggle ${val?'on':''}" id="${id}" data-checkbox="1"><span class="knob"></span></div></div>`;
+  }
+  const inputType = fld.type==='number' ? 'number' : fld.type==='email' ? 'email' : fld.type==='url' ? 'url' : fld.type==='tel' ? 'tel' : 'text';
+  return `<div class="field"><label class="f-label">${fld.label}${fld.required?' *':''}</label>
+    <input class="input" type="${inputType}" id="${id}" placeholder="${esc(fld.placeholder||'')}" value="${esc(val)}"></div>`;
+}
+function kbReadFieldValues(section, idPrefix, root){
+  const out = {};
+  section.fields.forEach(fld=>{
+    const el = root.querySelector(`#${idPrefix}-${fld.key}`);
+    if(!el) return;
+    if(fld.type==='checkbox'){ out[fld.key] = el.classList.contains('on'); }
+    else if(fld.type==='number'){ out[fld.key] = el.value===''? null : Number(el.value); }
+    else { out[fld.key] = el.value; }
+  });
+  return out;
+}
+
+/* =========================================================================
+   MODULE TYPE: "company" (users' single company-info row, kb_company_information)
+   ========================================================================= */
+function renderKbCompanyForm(section){
+  const wrap = h(`<div>
+    <div class="form-grid cols-2" id="kb-company-fields">
+      ${section.fields.map(f=>kbRenderField(f, state.kbCompany[f.key], 'kbco')).join('')}
+    </div>
+    <p class="field-hint">${ic('save')} Changes save automatically a moment after you stop typing.</p>
+  </div>`);
+  wireKbAutoSaveForm(wrap, section, 'kbco', async (values)=>{
+    if(!values.business_name || !values.business_name.trim()){
+      toast('Business Name is required', true);
+      return false;
+    }
+    const { record, error } = await kbSaveSingle('kb_company_information', state.currentUser.id, values);
+    if(error){ toast('Could not save company information', true); return false; }
+    state.kbCompany = record || values;
+    state.kbMeta.company = { updatedAt: record ? record.updated_at : new Date().toISOString() };
+    return true;
+  });
+  return wrap;
+}
+
+/* =========================================================================
+   MODULE TYPE: "single" (Shipping / Payment / Refund & Policy / Business Rules)
+   ========================================================================= */
+function renderKbSingleForm(section){
+  const record = kbSingleRecordFor(section.id);
+  const idPrefix = 'kbs-' + section.id;
+  const wrap = h(`<div>
+    <div class="form-grid cols-2" id="kb-single-fields-${section.id}">
+      ${section.fields.map(f=>kbRenderField(f, record[f.key], idPrefix)).join('')}
+    </div>
+    <p class="field-hint">${ic('save')} Changes save automatically a moment after you stop typing.</p>
+  </div>`);
+  wireKbAutoSaveForm(wrap, section, idPrefix, async (values)=>{
+    const { record: saved, error } = await kbSaveSingle(section.table, state.currentUser.id, values);
+    if(error){ toast(`Could not save ${section.label.toLowerCase()}`, true); return false; }
+    if(section.id==='shipping') state.kbShipping = saved || values;
+    if(section.id==='payment') state.kbPayment = saved || values;
+    if(section.id==='policies') state.kbPolicies = saved || values;
+    if(section.id==='business_rules') state.kbBusinessRules = saved || values;
+    state.kbMeta[section.id] = { updatedAt: saved ? saved.updated_at : new Date().toISOString() };
+    return true;
+  });
+  return wrap;
+}
+
+// Shared auto-save wiring: debounced input listener + toggle-click handling
+function wireKbAutoSaveForm(root, section, idPrefix, onSave){
+  let timer = null;
+  const badge = ()=> root.closest('.kb-acc-card') && root.closest('.kb-acc-card').querySelector('.kb-acc-updated');
+  const triggerSave = ()=>{
+    clearTimeout(timer);
+    timer = setTimeout(async ()=>{
+      if(!state.currentUser) return;
+      kbSavingState[section.id] = 'saving';
+      const b = badge(); if(b) b.textContent = 'Saving…';
+      const values = kbReadFieldValues(section, idPrefix, root);
+      const ok = await onSave(values);
+      kbSavingState[section.id] = ok ? 'saved' : 'idle';
+      const b2 = badge(); if(b2) b2.textContent = ok ? 'Saved' : kbLastUpdatedLabel(section.id);
+      const pctBadge = root.closest('.kb-acc-card') && root.closest('.kb-acc-card').querySelector('.badge');
+      if(pctBadge && ok){
+        const pct = kbSectionCompletion(section);
+        pctBadge.textContent = pct + '%';
+        pctBadge.className = 'badge ' + (pct===100?'badge-success':pct>0?'badge-warning':'badge-neutral');
+      }
+    }, 700);
+  };
+  root.querySelectorAll('input.input, textarea.textarea, select.select').forEach(elm=>{
+    elm.addEventListener('input', triggerSave);
+    elm.addEventListener('change', triggerSave);
+  });
+  root.querySelectorAll('[data-checkbox]').forEach(elm=>{
+    elm.addEventListener('click', ()=>{ elm.classList.toggle('on'); triggerSave(); });
+  });
+}
+
+/* =========================================================================
+   MODULE TYPE: "list" (Services, FAQ)
+   ========================================================================= */
+function renderKbListModule(section){
+  const items = kbListItemsFor(section.id);
+  const searchKey = 'kbListSearch_' + section.id;
+  if(!window[searchKey]) window[searchKey] = '';
+  const q = window[searchKey].trim().toLowerCase();
+  const catFilter = kbListCategoryFilter[section.id] || '';
+  const categories = section.filterableCategory ? [...new Set(items.map(i=>i.category).filter(Boolean))] : [];
+
+  const visible = items.filter(item=>{
+    if(catFilter && item.category !== catFilter) return false;
+    if(!q) return true;
+    return Object.values(item).some(v=> typeof v==='string' && v.toLowerCase().includes(q));
+  });
+
+  const wrap = h(`<div>
+    <div class="kb-list-toolbar">
+      ${section.searchable ? `<div class="search-input-wrap" style="margin:0;flex:1;">${ic('search')}<input class="input" id="kb-lsearch-${section.id}" placeholder="Search ${section.label.toLowerCase()}..." value="${esc(window[searchKey])}"></div>` : '<div style="flex:1"></div>'}
+      ${categories.length ? `<select class="select" id="kb-lcat-${section.id}" style="max-width:180px;">
+        <option value="">All categories</option>
+        ${categories.map(c=>`<option value="${esc(c)}" ${catFilter===c?'selected':''}>${esc(c)}</option>`).join('')}
+      </select>` : ''}
+      <button class="btn btn-primary btn-sm" id="kb-ladd-${section.id}">${ic('plus')}Add ${section.itemLabel}</button>
+    </div>
+    <div id="kb-lform-slot-${section.id}"></div>
+    <div id="kb-litems-${section.id}" style="margin-top:16px;"></div>
+  </div>`);
+
+  if(section.searchable){
+    wrap.querySelector(`#kb-lsearch-${section.id}`).oninput = (e)=>{
+      window[searchKey] = e.target.value;
+      rerenderKnowledgeOnly();
+      requestAnimationFrame(()=>{
+        const inp = document.getElementById(`kb-lsearch-${section.id}`);
+        if(inp){ inp.focus(); const v=inp.value; inp.value=''; inp.value=v; }
+      });
+    };
+  }
+  if(categories.length){
+    wrap.querySelector(`#kb-lcat-${section.id}`).onchange = (e)=>{
+      kbListCategoryFilter[section.id] = e.target.value;
+      rerenderKnowledgeOnly();
+    };
+  }
+  wrap.querySelector(`#kb-ladd-${section.id}`).onclick = ()=>{
+    kbListEditing[section.id] = 'new';
+    kbListForm[section.id] = kbEmptyFormFor(section);
+    rerenderKnowledgeOnly();
+  };
+
+  // inline add/edit form
+  const formSlot = wrap.querySelector(`#kb-lform-slot-${section.id}`);
+  if(kbListEditing[section.id]){
+    formSlot.appendChild(renderKbListItemForm(section));
+  }
+
+  // items
+  const itemsWrap = wrap.querySelector(`#kb-litems-${section.id}`);
+  if(!visible.length){
+    itemsWrap.appendChild(h(`<div class="empty-state card">
+      <div class="ic">${ic('sparkles')}</div>
+      <p class="lbl">${q||catFilter ? 'No matching results' : `No ${section.label.toLowerCase()} yet`}</p>
+      <p class="hint">${q||catFilter ? 'Try a different search or filter.' : `Click "Add ${section.itemLabel}" to get started.`}</p>
+    </div>`));
+  } else {
+    const grid = h(`<div class="kb-item-grid"></div>`);
+    visible.forEach(item=>{
+      grid.appendChild(renderKbListItemCard(section, item));
+    });
+    itemsWrap.appendChild(grid);
+  }
+  return wrap;
+}
+
+function renderKbListItemForm(section){
+  const editingId = kbListEditing[section.id];
+  const form = kbListForm[section.id] || kbEmptyFormFor(section);
+  const idPrefix = 'kbl-' + section.id;
+  const wrap = h(`<div class="card" style="margin-top:12px;">
+    <h4 style="font-size:15px;font-weight:600;margin-bottom:12px;">${editingId==='new'?`Add ${section.itemLabel}`:`Edit ${section.itemLabel}`}</h4>
+    <div class="form-grid cols-2">
+      ${section.fields.map(f=>kbRenderField(f, form[f.key], idPrefix)).join('')}
+    </div>
+    <div style="margin-top:16px;display:flex;gap:12px;">
+      <button class="btn btn-primary btn-sm" id="${idPrefix}-save">${ic('save')}Save</button>
+      <button class="btn btn-secondary btn-sm" id="${idPrefix}-cancel">Cancel</button>
+    </div>
+  </div>`);
+  wrap.querySelector(`#${idPrefix}-cancel`).onclick = ()=>{
+    kbListEditing[section.id] = null;
+    rerenderKnowledgeOnly();
+  };
+  wrap.querySelector(`#${idPrefix}-save`).onclick = async ()=>{
+    if(!state.currentUser){ toast('You must be logged in', true); return; }
+    const values = kbReadFieldValues(section, idPrefix, wrap);
+    const missingRequired = section.fields.some(f=> f.required && !String(values[f.key]||'').trim());
+    if(missingRequired){ toast('Please fill all required fields', true); return; }
+    const saveBtn = wrap.querySelector(`#${idPrefix}-save`);
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = ic('loader').replace('<svg','<svg width="14" height="14" class="spin"') + 'Saving...';
+    if(editingId === 'new'){
+      const { item, error } = await kbAddListItem(section.table, state.currentUser.id, values);
+      if(error){ toast(`Could not save ${section.itemLabel.toLowerCase()}`, true); saveBtn.disabled=false; saveBtn.innerHTML=ic('save')+'Save'; return; }
+      kbPushListItem(section.id, item);
+      toast(`${section.itemLabel} saved successfully`);
+    } else {
+      const { item, error } = await kbUpdateListItem(section.table, state.currentUser.id, editingId, values);
+      if(error){ toast(`Could not update ${section.itemLabel.toLowerCase()}`, true); saveBtn.disabled=false; saveBtn.innerHTML=ic('save')+'Save'; return; }
+      kbReplaceListItem(section.id, editingId, item);
+      toast(`${section.itemLabel} updated successfully`);
+    }
+    state.kbMeta[section.id] = { updatedAt: new Date().toISOString() };
+    kbListEditing[section.id] = null;
+    rerenderKnowledgeOnly();
+  };
+  return wrap;
+}
+
+function renderKbListItemCard(section, item){
+  const title = item[section.titleKey] || '(untitled)';
+  const subtitleField = section.fields.find(f=> f.key !== section.titleKey && f.type!=='textarea' && item[f.key]);
+  const card = h(`<div class="card kb-item-card">
+    ${item.category ? `<span class="badge badge-neutral">${esc(item.category)}</span>` : ''}
+    <p class="name">${esc(title)}</p>
+    ${item.answer ? `<p class="desc">${esc(item.answer)}</p>` : item.description ? `<p class="desc">${esc(item.description)}</p>` : ''}
+    ${item.price!==undefined && item.price!==null && item.price!==''?`<p class="price">Rs. ${Number(item.price).toLocaleString()}</p>`:''}
+    <div class="actions">
+      <button class="btn btn-secondary btn-sm kb-li-edit">${ic('pencil')}Edit</button>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost kb-li-del">${ic('trash')}Delete</button>
+    </div>
+  </div>`);
+  card.querySelector('.kb-li-edit').onclick = ()=>{
+    kbListEditing[section.id] = item.id;
+    const form = kbEmptyFormFor(section);
+    section.fields.forEach(f=>{ form[f.key] = item[f.key] !== undefined && item[f.key] !== null ? item[f.key] : (f.type==='checkbox'?false:''); });
+    kbListForm[section.id] = form;
+    rerenderKnowledgeOnly();
+  };
+  card.querySelector('.kb-li-del').onclick = async ()=>{
+    if(!state.currentUser) return;
+    const delBtn = card.querySelector('.kb-li-del');
+    delBtn.disabled = true;
+    const { error } = await kbDeleteListItem(section.table, state.currentUser.id, item.id);
+    if(error){ toast(`Could not delete ${section.itemLabel.toLowerCase()}`, true); delBtn.disabled=false; return; }
+    kbRemoveListItem(section.id, item.id);
+    state.kbMeta[section.id] = { updatedAt: new Date().toISOString() };
+    rerenderKnowledgeOnly();
+    toast(`${section.itemLabel} deleted`);
+  };
+  return card;
+}
+
+function kbPushListItem(id, item){
+  if(id==='services') state.kbServices = [item, ...state.kbServices];
+  if(id==='faq') state.kbFaqs = [item, ...state.kbFaqs];
+}
+function kbReplaceListItem(id, oldId, item){
+  if(id==='services') state.kbServices = state.kbServices.map(i=> i.id===oldId ? item : i);
+  if(id==='faq') state.kbFaqs = state.kbFaqs.map(i=> i.id===oldId ? item : i);
+}
+function kbRemoveListItem(id, itemId){
+  if(id==='services') state.kbServices = state.kbServices.filter(i=> i.id!==itemId);
+  if(id==='faq') state.kbFaqs = state.kbFaqs.filter(i=> i.id!==itemId);
+}
+
+/* =========================================================================
+   MODULE TYPE: "products" (reuses existing `products` table/CRUD, extended fields)
+   ========================================================================= */
+const PRODUCT_STATUS_TONE = { 'Active':'success', 'Draft':'neutral', 'Out of Stock':'coral', 'Archived':'neutral' };
+const PRODUCT_STOCK_TONE = { 'In Stock':'success', 'Low Stock':'warning', 'Out of Stock':'coral' };
+let kbProductSearch = '';
+let kbProductCategoryFilter = '';
+
+function renderKbProductsModule(section){
+  const q = kbProductSearch.trim().toLowerCase();
+  const categories = [...new Set(state.kbItems.map(i=>i.category).filter(Boolean))];
+  const visible = state.kbItems.filter(item=>{
+    if(kbProductCategoryFilter && item.category !== kbProductCategoryFilter) return false;
+    if(!q) return true;
+    return (item.title||'').toLowerCase().includes(q) || (item.description||'').toLowerCase().includes(q) || (item.keywords||'').toLowerCase().includes(q) || (item.sku||'').toLowerCase().includes(q);
+  });
+
+  const wrap = h(`<div>
+    <div class="kb-list-toolbar">
+      <div class="search-input-wrap" style="margin:0;flex:1;">${ic('search')}<input class="input" id="kb-psearch" placeholder="Search products..." value="${esc(kbProductSearch)}"></div>
+      ${categories.length ? `<select class="select" id="kb-pcat" style="max-width:180px;">
+        <option value="">All categories</option>
+        ${categories.map(c=>`<option value="${esc(c)}" ${kbProductCategoryFilter===c?'selected':''}>${esc(c)}</option>`).join('')}
+      </select>` : ''}
+      <button class="btn btn-primary btn-sm" id="kb-padd">${ic('plus')}Add Product</button>
+    </div>
+    <div id="kb-pform-slot"></div>
+    <div id="kb-pitems" style="margin-top:16px;"></div>
+  </div>`);
+
+  wrap.querySelector('#kb-psearch').oninput = (e)=>{
+    kbProductSearch = e.target.value; rerenderKnowledgeOnly();
+    requestAnimationFrame(()=>{ const inp=document.getElementById('kb-psearch'); if(inp){ inp.focus(); const v=inp.value; inp.value=''; inp.value=v; } });
+  };
+  if(categories.length){
+    wrap.querySelector('#kb-pcat').onchange = (e)=>{ kbProductCategoryFilter = e.target.value; rerenderKnowledgeOnly(); };
+  }
+  wrap.querySelector('#kb-padd').onclick = ()=>{
+    kbListEditing.products = 'new';
+    kbListForm.products = kbEmptyFormFor(section);
+    rerenderKnowledgeOnly();
+  };
+
+  const formSlot = wrap.querySelector('#kb-pform-slot');
+  if(kbListEditing.products) formSlot.appendChild(renderKbProductForm());
+
+  const itemsWrap = wrap.querySelector('#kb-pitems');
+  if(!visible.length){
+    itemsWrap.appendChild(h(`<div class="empty-state card">
+      <div class="ic">${ic('sparkles')}</div>
+      <p class="lbl">${q||kbProductCategoryFilter ? 'No matching results' : 'No products yet'}</p>
+      <p class="hint">${q||kbProductCategoryFilter ? 'Try a different search or filter.' : 'Click "Add Product" to build your catalogue.'}</p>
+    </div>`));
+  } else {
+    const grid = h(`<div class="kb-item-grid"></div>`);
+    visible.forEach(item=> grid.appendChild(renderKbProductCard(item)));
+    itemsWrap.appendChild(grid);
+  }
+  return wrap;
+}
+
+function renderKbProductForm(){
+  const editingId = kbListEditing.products;
+  const form = kbListForm.products || kbEmptyFormFor(KB_SECTION_MAP.products);
+  const wrap = h(`<div class="card" style="margin-top:12px;">
+    <h4 style="font-size:15px;font-weight:600;margin-bottom:12px;">${editingId==='new'?'Add Product':'Edit Product'}</h4>
+    <div class="form-grid cols-2">
+      <div class="field col-span-2" id="kbp-dropzone-wrap"></div>
+      <div class="field"><label class="f-label">Product Name *</label><input class="input" id="kbp-title" name="title" value="${esc(form.title)}"></div>
+      <div class="field"><label class="f-label">Category</label><input class="input" id="kbp-category" placeholder="e.g. Cakes" value="${esc(form.category)}"></div>
+      <div class="field col-span-2"><label class="f-label">Description</label><textarea class="textarea" rows="3" id="kbp-desc">${esc(form.description)}</textarea></div>
+      <div class="field col-span-2"><label class="f-label">Short Description</label><input class="input" id="kbp-shortdesc" value="${esc(form.shortDescription)}"></div>
+      <div class="field"><label class="f-label">Price</label><input class="input" type="number" id="kbp-price" value="${form.price!==undefined&&form.price!==null?form.price:''}"></div>
+      <div class="field"><label class="f-label">Currency</label><input class="input" id="kbp-currency" value="${esc(form.currency||'LKR')}"></div>
+      <div class="field"><label class="f-label">Discount</label><input class="input" type="number" id="kbp-discount" placeholder="e.g. 10 (%)" value="${form.discount!==undefined&&form.discount!==null?form.discount:''}"></div>
+      <div class="field"><label class="f-label">SKU</label><input class="input" id="kbp-sku" value="${esc(form.sku)}"></div>
+      <div class="field"><label class="f-label">Stock Quantity / Status</label><select class="select" id="kbp-stock">
+        ${['In Stock','Low Stock','Out of Stock'].map(s=>`<option ${form.stock===s?'selected':''}>${s}</option>`).join('')}
+      </select></div>
+      <div class="field"><label class="f-label">Status</label><select class="select" id="kbp-status">
+        ${['Active','Draft','Out of Stock','Archived'].map(s=>`<option ${form.status===s?'selected':''}>${s}</option>`).join('')}
+      </select></div>
+      <div class="field col-span-2"><label class="f-label">Features</label><textarea class="textarea" rows="2" id="kbp-features" placeholder="One per line">${esc(form.features)}</textarea></div>
+      <div class="field col-span-2"><label class="f-label">Benefits</label><textarea class="textarea" rows="2" id="kbp-benefits" placeholder="One per line">${esc(form.benefits)}</textarea></div>
+      <div class="field"><label class="f-label">Warranty</label><input class="input" id="kbp-warranty" value="${esc(form.warranty)}"></div>
+      <div class="field"><label class="f-label">Keywords</label><input class="input" id="kbp-keywords" placeholder="Helps your AI find this faster" value="${esc(form.keywords)}"></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:12px;">
+      <button class="btn btn-primary btn-sm" id="kbp-save">${ic('save')}Save</button>
+      <button class="btn btn-secondary btn-sm" id="kbp-cancel">Cancel</button>
+    </div>
+  </div>`);
+
+  const dzWrap = wrap.querySelector('#kbp-dropzone-wrap');
+  dzWrap.appendChild(renderDropzone(form.imageUrl, (url)=>{ kbListForm.products.imageUrl = url; rerenderKnowledgeOnly(); }));
+
+  wrap.querySelector('#kbp-cancel').onclick = ()=>{ kbListEditing.products = null; rerenderKnowledgeOnly(); };
+  wrap.querySelector('#kbp-save').onclick = async ()=>{
+    if(!state.currentUser){ toast('You must be logged in', true); return; }
+    const titleValue = wrap.querySelector('#kbp-title').value.trim();
+    if(!titleValue){ toast('Product Name is required', true); return; }
+    const payload = {
+      title: titleValue,
+      category: wrap.querySelector('#kbp-category').value || null,
+      description: wrap.querySelector('#kbp-desc').value || '',
+      short_description: wrap.querySelector('#kbp-shortdesc').value || null,
+      price: wrap.querySelector('#kbp-price').value===''?null:Number(wrap.querySelector('#kbp-price').value),
+      currency: wrap.querySelector('#kbp-currency').value || 'LKR',
+      discount: wrap.querySelector('#kbp-discount').value===''?null:Number(wrap.querySelector('#kbp-discount').value),
+      sku: wrap.querySelector('#kbp-sku').value || null,
+      stock: wrap.querySelector('#kbp-stock').value || null,
+      status: wrap.querySelector('#kbp-status').value || 'Active',
+      features: wrap.querySelector('#kbp-features').value || null,
+      benefits: wrap.querySelector('#kbp-benefits').value || null,
+      warranty: wrap.querySelector('#kbp-warranty').value || null,
+      keywords: wrap.querySelector('#kbp-keywords').value || null,
+      image_url: (kbListForm.products && kbListForm.products.imageUrl) || null,
+    };
+    console.log('PRODUCT SAVE PAYLOAD:', payload);
+    const saveBtn = wrap.querySelector('#kbp-save');
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = ic('loader').replace('<svg','<svg width="14" height="14" class="spin"') + 'Saving...';
+    if(editingId === 'new'){
+      const { item, error } = await addProduct(state.currentUser.id, payload);
+      if(error){ toast('Could not save product', true); saveBtn.disabled=false; saveBtn.innerHTML=ic('save')+'Save'; return; }
+      state.kbItems = [mapDbProductToKbItem(item), ...state.kbItems];
+      toast('Product saved successfully');
+    } else {
+      const { item, error } = await updateProduct(state.currentUser.id, editingId, payload);
+      if(error){ toast('Could not update product', true); saveBtn.disabled=false; saveBtn.innerHTML=ic('save')+'Save'; return; }
+      state.kbItems = state.kbItems.map(i=> i.id===editingId ? mapDbProductToKbItem(item) : i);
+      toast('Product updated successfully');
+    }
+    state.kbMeta.products = { updatedAt: new Date().toISOString() };
+    kbListEditing.products = null;
+    rerenderKnowledgeOnly();
+  };
+  return wrap;
+}
+
+function renderKbProductCard(item){
+  const card = h(`<div class="card kb-item-card">
+    <div class="kb-item-img">${item.imageUrl?`<img src="${item.imageUrl}" alt="${esc(item.title)}">`:ic('imgoff')}</div>
+    <div class="badges">
+      ${item.category?`<span class="badge badge-neutral">${esc(item.category)}</span>`:''}
+      ${item.stock?`<span class="badge badge-${PRODUCT_STOCK_TONE[item.stock]||'neutral'}">${item.stock}</span>`:''}
+      ${item.status?`<span class="badge badge-${PRODUCT_STATUS_TONE[item.status]||'neutral'}">${item.status}</span>`:''}
+    </div>
+    <p class="name">${esc(item.title)}</p>
+    <p class="desc">${esc(item.shortDescription || item.description || '')}</p>
+    ${item.price!==undefined && item.price!==null?`<p class="price">${esc(item.currency||'LKR')} ${Number(item.price).toLocaleString()}${item.discount?` <span style="color:#e0552c;">−${item.discount}%</span>`:''}</p>`:''}
+    <div class="actions">
+      <button class="btn btn-secondary btn-sm kb-p-edit">${ic('pencil')}Edit</button>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost kb-p-del">${ic('trash')}Delete</button>
+    </div>
+  </div>`);
+  card.querySelector('.kb-p-edit').onclick = ()=>{
+    kbListEditing.products = item.id;
+    kbListForm.products = Object.assign(kbEmptyFormFor(KB_SECTION_MAP.products), item);
+    rerenderKnowledgeOnly();
+  };
+  card.querySelector('.kb-p-del').onclick = async ()=>{
+    if(!state.currentUser) return;
+    const delBtn = card.querySelector('.kb-p-del');
+    delBtn.disabled = true;
+    const { error } = await deleteProduct(state.currentUser.id, item.id);
+    if(error){ toast('Could not delete product', true); delBtn.disabled=false; return; }
+    state.kbItems = state.kbItems.filter(i=>i.id!==item.id);
+    state.kbMeta.products = { updatedAt: new Date().toISOString() };
+    rerenderKnowledgeOnly();
+    toast('Product deleted');
+  };
+  return card;
+}
+
+function renderDropzone(imageUrl, onChange){
+  const wrap = h(`<div>
+    <label class="f-label">Product Images</label>
+    <div class="dropzone" id="dz">
+      <input type="file" accept="image/*" class="hidden" id="dz-input">
+      ${imageUrl ? `<img src="${imageUrl}" alt="Product preview">` : `
+        <div class="ic">${ic('upload')}</div>
+        <p class="main">Drag &amp; drop an image, or click to browse</p>
+        <p class="sub">PNG or JPG, up to 5MB</p>`}
+    </div>
+  </div>`);
+  const dz = wrap.querySelector('#dz');
+  const input = wrap.querySelector('#dz-input');
+  dz.onclick = ()=> input.click();
+  input.onchange = (e)=>{ const f=e.target.files && e.target.files[0]; if(f) onChange(URL.createObjectURL(f)); };
+  dz.ondragover = (e)=>{ e.preventDefault(); dz.classList.add('drag'); };
+  dz.ondragleave = ()=> dz.classList.remove('drag');
+  dz.ondrop = (e)=>{ e.preventDefault(); dz.classList.remove('drag'); const f=e.dataTransfer.files && e.dataTransfer.files[0]; if(f) onChange(URL.createObjectURL(f)); };
+  return wrap;
+}
+/* =========================================================================
+   AI ASSISTANT SETTINGS PAGE  (kept local — no dedicated table provided)
+   ========================================================================= */
+function renderAISettingsPage(){
+  const s = state.aiSettings;
+  const tones = [
+    { id:'Friendly', icon:'smile', desc:'Warm and welcoming, like chatting with a familiar shop owner.' },
+    { id:'Professional', icon:'briefcase', desc:'Clear, polite, and to the point.' },
+    { id:'Casual', icon:'coffee', desc:'Relaxed and conversational, with light emoji use.' },
+  ];
+  const el = h(`<div class="page page-mid">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;"><span style="color:#0d7876">${ic('bot')}</span><h3 class="title" style="margin:0;">Assistant identity</h3></div>
+      <div class="form-grid cols-2">
+        <div class="field"><label class="f-label">AI assistant name</label><input class="input" id="ai-name" value="${esc(s.name)}"></div>
+        <div class="field"><label class="f-label">Reply language</label><select class="select" id="ai-lang">
+          ${['English','Sinhala','Tamil'].map(l=>`<option ${s.language===l?'selected':''}>${l}</option>`).join('')}
+        </select></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <h3 class="title" style="margin-bottom:16px;">Reply tone</h3>
+      <div class="tone-grid" id="tone-grid"></div>
+    </div>
+    <div class="card" style="margin-top:20px;">
+      <h3 class="title" style="margin-bottom:0;">Automation settings</h3>
+      <div class="divider"></div>
+      <div class="settings-row">
+        <div><p class="name">Enable AI replies</p><p class="desc">Let Sera respond to customers automatically.</p></div>
+        <div class="toggle ${s.repliesOn?'on':''}" id="toggle-replies"><span class="knob"></span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="settings-row">
+        <div><p class="name">Human takeover</p><p class="desc">Allow you or your team to step in and reply manually anytime.</p></div>
+        <div class="toggle ${s.takeover?'on':''}" id="toggle-takeover"><span class="knob"></span></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:20px;" id="ai-save">Save settings</button>
+  </div>`);
+
+  const toneGrid = el.querySelector('#tone-grid');
+  tones.forEach(t=>{
+    const btn = h(`<button class="tone-card ${s.tone===t.id?'active':''}">
+      <span style="color:${s.tone===t.id?'#0d7876':'#55636b'}">${ic(t.icon)}</span>
+      <p class="name">${t.id}</p><p class="desc">${t.desc}</p>
+    </button>`);
+    btn.onclick = ()=>{ state.aiSettings.tone = t.id; saveUiPrefs(); rerenderAISettings(); };
+    toneGrid.appendChild(btn);
+  });
+  el.querySelector('#toggle-replies').onclick = ()=>{ state.aiSettings.repliesOn = !state.aiSettings.repliesOn; saveUiPrefs(); rerenderAISettings(); };
+  el.querySelector('#toggle-takeover').onclick = ()=>{ state.aiSettings.takeover = !state.aiSettings.takeover; saveUiPrefs(); rerenderAISettings(); };
+  el.querySelector('#ai-save').onclick = ()=>{
+    state.aiSettings.name = el.querySelector('#ai-name').value;
+    state.aiSettings.language = el.querySelector('#ai-lang').value;
+    saveUiPrefs();
+    toast('AI assistant settings saved');
+  };
+  return el;
+}
+function rerenderAISettings(){
+  const main = document.getElementById('main-content');
+  if(!main) return render();
+  main.innerHTML = '';
+  main.appendChild(renderAISettingsPage());
+}
+
+/* =========================================================================
+   CONVERSATIONS PAGE
+   ========================================================================= */
+const CHANNEL_ICON = { WhatsApp:'chat', Instagram:'instagram', Website:'globe' };
+const TAG_TONE = { lead:'brand', pending:'warning', resolved:'success' };
+let convDraft = null;
+
+function renderConversationsPage(){
+  if(!state.conversations.length){
+    return h(`<div class="page page-mid"><div class="empty-state card">
+      <div class="ic">${ic('chat')}</div>
+      <p class="lbl">No conversations yet</p>
+      <p class="hint">Customer messages saved to Supabase will appear here.</p>
+    </div></div>`);
+  }
+  const active = state.conversations.find(c=>c.id===state.activeConvId) || state.conversations[0];
+  if(convDraft === null) convDraft = active.draft || '';
+
+  const el = h(`<div class="conv-shell">
+    <div class="conv-list">
+      <div class="conv-search"><div class="box">${ic('search')}<span>Search conversations...</span></div></div>
+      <div class="conv-items" id="conv-items"></div>
+    </div>
+    <div class="conv-main">
+      <div class="conv-header">
+        <div class="avatar">${active.initials}</div>
+        <div class="info"><p class="name">${esc(active.customerName)}</p>
+          <p class="channel">${ic(CHANNEL_ICON[active.channel]||'globe')} ${active.channel}</p></div>
+        ${active.tag?`<span class="badge badge-${TAG_TONE[active.tag]||'neutral'}">${active.tag}</span>`:''}
+      </div>
+      <div class="conv-msgs" id="conv-msgs"></div>
+      <div class="conv-composer">
+        <div id="ai-suggest-tag"></div>
+        <div class="composer-row">
+          <textarea class="textarea" rows="2" placeholder="Write a reply..." id="conv-draft"></textarea>
+          <div class="composer-btns">
+            <button class="btn btn-primary btn-sm" id="conv-send">${ic('send')}Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`);
+
+  const listEl = el.querySelector('#conv-items');
+  state.conversations.forEach(c=>{
+    const item = h(`<button class="conv-item ${c.id===active.id?'active':''}">
+      <div class="avatar">${c.initials}</div>
+      <div class="info">
+        <div class="row1"><p class="name">${esc(c.customerName)}</p><span class="time">${c.time||''}</span></div>
+        <p class="last">${esc(c.lastMessage||'')}</p>
+        <div class="meta"><span class="channel">${ic(CHANNEL_ICON[c.channel]||'globe')} ${c.channel}</span>
+          ${c.tag?`<span class="badge badge-${TAG_TONE[c.tag]||'neutral'}">${c.tag}</span>`:''}</div>
+      </div>
+      ${c.unread>0?`<span class="unread-dot">${c.unread}</span>`:''}
+    </button>`);
+    item.onclick = ()=>{ state.activeConvId = c.id; convDraft = c.draft || ''; rerenderConversations(); };
+    listEl.appendChild(item);
+  });
+
+  const msgsEl = el.querySelector('#conv-msgs');
+  active.messages.forEach(m=>{
+    const isCustomer = m.from === 'customer';
+    msgsEl.appendChild(h(`<div class="msg-row ${isCustomer?'customer':'agent'}">
+      <div class="bubble ${isCustomer?'customer':'agent'}">
+        <p>${esc(m.text)}</p>
+        <div class="meta"><span class="time">${m.time}</span>${m.from==='ai'?`<span class="ai-tag">${ic('bot')} AI</span>`:''}</div>
+      </div>
+    </div>`));
+  });
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+
+  const draftBox = el.querySelector('#conv-draft');
+  draftBox.value = convDraft || '';
+  draftBox.oninput = (e)=>{ convDraft = e.target.value; };
+
+  async function doSend(){
+    if(!state.currentUser) return;
+    const text = draftBox.value.trim();
+    if(!text) return;
+    const sendBtn = el.querySelector('#conv-send');
+    sendBtn.disabled = true;
+    const { item, error } = await saveMessage(state.currentUser.id, {
+      customer_name: active.customerName, channel: active.channel,
+      customer_message: '', ai_reply: text, status: active.tag || 'pending',
+    });
+    sendBtn.disabled = false;
+    if(error){ toast('Could not save message', true); return; }
+    active.messages.push({ id: item.id, from:'agent', text, time: fmtTime(item.created_at) });
+    active.lastMessage = text; active.time = fmtTime(item.created_at); active.draft = '';
+    convDraft = '';
+    rerenderConversations();
+    toast('Message sent successfully');
+  }
+  el.querySelector('#conv-send').onclick = doSend;
+
+  return el;
+}
+function rerenderConversations(){
+  const main = document.getElementById('main-content');
+  if(!main) return render();
+  main.innerHTML = '';
+  main.appendChild(renderConversationsPage());
+}
+
+/* =========================================================================
+   INTEGRATIONS PAGE
+   ========================================================================= */
+const INTEG_STATUS_CFG = {
+  connected: { label:'Connected', tone:'success', icon:'check2' },
+  action_needed: { label:'Action needed', tone:'warning', icon:'alert' },
+  not_connected: { label:'Not connected', tone:'neutral', icon:'circle' },
+};
+function renderIntegrationsPage(){
+  const el = h(`<div class="page page-wide">
+    <p style="font-size:14px;color:#55636b;margin-bottom:20px;">Connect the channels your customers already message you on. Replies flow into one Conversations inbox.</p>
+    <div class="integ-grid" id="integ-grid"></div>
+  </div>`);
+  const grid = el.querySelector('#integ-grid');
+  state.integrations.forEach(i=>{
+    const cfg = INTEG_STATUS_CFG[i.status];
+    const card = h(`<div class="card integ-card">
+      <div class="top"><div class="ic">${ic(i.icon)}</div><div><p class="name">${i.name}</p><span class="badge badge-${cfg.tone}">${ic(cfg.icon)} ${cfg.label}</span></div></div>
+      <p class="desc">${i.desc}</p>
+      <button class="btn ${i.status==='connected'?'btn-secondary':'btn-primary'} btn-block" style="margin-top:16px;">
+        ${i.status==='connected' ? 'Disconnect' : (i.status==='action_needed' ? 'Finish setup' : 'Connect')}
+      </button>
+    </div>`);
+    card.querySelector('button').onclick = ()=>{
+      state.integrations = state.integrations.map(x=> x.id===i.id ? Object.assign({}, x, { status: x.status==='connected' ? 'not_connected' : 'connected' }) : x);
+      saveUiPrefs();
+      rerenderIntegrations();
+    };
+    grid.appendChild(card);
+  });
+  return el;
+}
+function rerenderIntegrations(){
+  const main = document.getElementById('main-content');
+  if(!main) return render();
+  main.innerHTML = '';
+  main.appendChild(renderIntegrationsPage());
+}
+
+/* =========================================================================
+   SUBSCRIPTION PAGE + PAYMENT MODAL
+   ========================================================================= */
+const SUB_PLANS = [
+  { id:'free', name:'Free', price:0, features:['50 AI replies/month','1 connected platform','Basic AI Knowledge Center','Community Support'], cta:'Current Plan' },
+  { id:'starter', name:'Starter', price:15, badge:{label:'⭐ 7-Day Free Trial', tone:'brand'},
+    features:['Unlimited Business Knowledge','Up to 3 connected platforms','WhatsApp Integration','Messenger Integration','Instagram Integration','Website Chat Widget','AI Auto Reply','Human Takeover','Multi-language Support','AI Analytics','Email Support'],
+    cta:'Start 7-Day Free Trial', highlighted:true },
+  { id:'business', name:'Business', price:35, badge:{label:'Best Value', tone:'coral'},
+    features:['Everything in Starter','Unlimited connected platforms','Unlimited AI replies','Team Members','Advanced Analytics','Priority Support','Future premium features included'],
+    cta:'Upgrade to Business' },
+];
+const SUB_PAYMENT_METHODS = [ {id:'visa', label:'Visa', icon:'card'}, {id:'mastercard', label:'Mastercard', icon:'card'}, {id:'debit', label:'Debit Card', icon:'wallet'}, {id:'credit', label:'Credit Card', icon:'dollar'} ];
+const SUB_COUNTRIES = ['Sri Lanka','India','United States','United Kingdom','Australia','Other'];
+
+function renderSubscriptionPage(){
+  const el = h(`<div class="page page-wide">
+    <div class="sub-head"><h2>Plans that grow with your business</h2><p>Upgrade anytime. Downgrade anytime. No contracts, cancel whenever you like.</p></div>
+    <div class="plan-grid" id="plan-grid" style="margin-top:24px;"></div>
+    <div id="modal-slot"></div>
+  </div>`);
+  const grid = el.querySelector('#plan-grid');
+  SUB_PLANS.forEach(plan=>{
+    const isCurrent = plan.id === state.activePlanId;
+    const card = h(`<div class="card plan-card ${plan.highlighted?'highlighted':''}">
+      ${plan.badge?`<span class="plan-badge"><span class="badge badge-${plan.badge.tone}">${plan.badge.label}</span></span>`:''}
+      <p class="name">${plan.name}</p>
+      <div class="plan-price"><span class="num">$${plan.price}</span><span class="per">/ month</span></div>
+      <ul class="plan-features">${plan.features.map(f=>`<li>${ic('check')}<span>${f}</span></li>`).join('')}</ul>
+      <button class="btn ${isCurrent?'btn-secondary':'btn-primary'} btn-block" ${isCurrent?'disabled':''}>${isCurrent?'Current Plan':plan.cta}</button>
+    </div>`);
+    if(!isCurrent){
+      card.querySelector('button').onclick = ()=> openPaymentModal(plan);
+    }
+    grid.appendChild(card);
+  });
+  return el;
+}
+
+function openPaymentModal(plan){
+  const overlay = h(`<div class="modal-overlay" id="pay-overlay">
+    <div class="modal-backdrop" id="pay-backdrop"></div>
+    <div class="modal-box" id="pay-box"></div>
+  </div>`);
+  document.body.appendChild(overlay);
+  requestAnimationFrame(()=> overlay.classList.add('show'));
+
+  let step = 'method'; // method | form | loading | success
+  let method = null;
+  const form = { cardHolder:'', cardNumber:'', expiry:'', cvv:'', country:'Sri Lanka', email:'', startAfterTrial:true };
+
+  function close(){
+    overlay.classList.remove('show');
+    setTimeout(()=> overlay.remove(), 250);
+  }
+  function renderStep(){
+    const box = overlay.querySelector('#pay-box');
+    box.innerHTML = '';
+    if(step !== 'loading' && step !== 'success'){
+      const closeBtn = h(`<button class="modal-close" aria-label="Close">${ic('x')}</button>`);
+      closeBtn.onclick = close;
+      box.appendChild(closeBtn);
+    }
+    const body = h(`<div class="modal-body"></div>`);
+    box.appendChild(body);
+
+    if(step === 'method'){
+      body.innerHTML = `
+        <h3>Choose Payment Method</h3>
+        <p class="sub">Paying for <strong>${plan.name}</strong> — $${plan.price}/month</p>
+        <div class="pay-methods" id="pm-grid"></div>
+        <p class="demo-note">${ic('shieldcheck')} This is a simulated payment for demo purposes only.</p>`;
+      const pmGrid = body.querySelector('#pm-grid');
+      SUB_PAYMENT_METHODS.forEach(m=>{
+        const btn = h(`<button class="pay-method"><div class="ic">${ic(m.icon)}</div><span class="lbl">${m.label}</span></button>`);
+        btn.onclick = ()=>{ method = m.id; step='form'; renderStep(); };
+        pmGrid.appendChild(btn);
+      });
+    } else if(step === 'form'){
+      body.innerHTML = `
+        <h3>Card details</h3>
+        <p class="sub">Paying with <strong style="text-transform:capitalize;">${method}</strong></p>
+        <div style="margin-top:20px;display:flex;flex-direction:column;gap:16px;">
+          <div class="field"><label class="f-label">Card holder name</label><input class="input" id="cf-holder" placeholder="Sanduni Bandara"></div>
+          <div class="field"><label class="f-label">Card number</label><input class="input" id="cf-number" placeholder="4242 4242 4242 4242" maxlength="19"></div>
+          <div class="form-grid cols-2">
+            <div class="field"><label class="f-label">Expiry date</label><input class="input" id="cf-expiry" placeholder="MM/YY" maxlength="5"></div>
+            <div class="field"><label class="f-label">CVV</label><input class="input" id="cf-cvv" placeholder="123" maxlength="4"></div>
+          </div>
+          <div class="field"><label class="f-label">Country</label><select class="select" id="cf-country">${SUB_COUNTRIES.map(c=>`<option ${form.country===c?'selected':''}>${c}</option>`).join('')}</select></div>
+          <div class="field"><label class="f-label">Billing email</label><input class="input" type="email" id="cf-email" placeholder="you@business.com"></div>
+          ${plan.id==='starter' ? `<label class="trial-check"><input type="checkbox" id="cf-trial" ${form.startAfterTrial?'checked':''}> Start subscription after 7-day trial</label>`:''}
+        </div>
+        <div class="pay-form-actions">
+          <button class="btn btn-primary btn-block" id="cf-pay">Pay Now</button>
+          <button class="btn btn-secondary btn-block" id="cf-cancel">Cancel</button>
+        </div>`;
+      body.querySelector('#cf-cancel').onclick = close;
+      body.querySelector('#cf-pay').onclick = ()=>{ step='loading'; renderStep(); setTimeout(()=>{ step='success'; renderStep(); }, 1500); };
+    } else if(step === 'loading'){
+      body.innerHTML = `<div class="loading-box">${ic('loader').replace('<svg','<svg class="spin"')}<p class="t">Processing your payment...</p><p class="d">This will just take a moment.</p></div>`;
+    } else if(step === 'success'){
+      body.innerHTML = `
+        <div class="success-box-modal">
+          <div class="circle" style="color:#059669">${ic('check2')}</div>
+          <h3>Payment Successful!</h3><p>Your subscription has been activated.</p>
+          <div class="success-actions">
+            <button class="btn btn-primary btn-block" id="cf-goto-dash">${ic('arrowright')}Go to Dashboard</button>
+            <button class="btn btn-secondary btn-block" id="cf-invoice">${ic('filetext')}View Invoice</button>
+          </div>
+        </div>`;
+      body.querySelector('#cf-goto-dash').onclick = ()=>{
+        state.activePlanId = plan.id;
+        saveUiPrefs();
+        close();
+        setState({ page:'dashboard' });
+        toast('Subscription activated');
+      };
+      body.querySelector('#cf-invoice').onclick = close;
+    }
+  }
+  overlay.querySelector('#pay-backdrop').onclick = ()=>{ if(step!=='loading') close(); };
+  renderStep();
+}
+
+/* =========================================================================
+   INIT — check for an existing Supabase session on load
+   ========================================================================= */
+async function init(){
+  state.authScreen = 'boot';
+  render();
+  const session = await getCurrentSession();
+  if(session && session.user){
+    await bootstrapApp(session.user);
+  } else {
+    state.authScreen = 'login';
+    render();
+  }
+  supabaseClient.auth.onAuthStateChange((event, session)=>{
+    if(event === 'SIGNED_OUT'){
+      state = Object.assign(defaultState(), { authScreen:'login' });
+      render();
+    }
+  });
+}
+init();
+
+})();
+</script>
+</body>
+</html>
